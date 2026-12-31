@@ -1,0 +1,10 @@
+{
+  "name": "PhysiQuest — ฟิสิกส์เควสท์ ม.ปลาย",
+  "short_name": "PhysiQuest",
+  "description": "แอปเรียนรู้และตะลุยโจทย์ฟิสิกส์ ม.ปลาย แบบเกม พร้อมทฤษฎีโต้ตอบได้และคลังสูตรคำนวณ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#3b82f6",
+  "orientation": "portrait-primary"
+}

@@ -261,7 +261,7 @@ function renderDailyQuestCard() {
 
 function switchTab(tab) {
   state.tab = tab;
-  ['hub', 'textbook', 'lab', 'library', 'formulas'].forEach(t => {
+  ['hub', 'games', 'textbook', 'lab', 'library', 'formulas'].forEach(t => {
     document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
     document.querySelectorAll(`[data-tab="${t}"]`).forEach(btn => {
       if (btn.classList.contains('mobile-nav-btn')) btn.classList.toggle('active', t === tab);
@@ -835,6 +835,11 @@ function tick(now) {
   lastFrame = now;
   stepConfetti(rawDt);
 
+  if (state.tab === 'games' && window.GOK_GAMES) {
+    window.GOK_GAMES.stepCannon(rawDt);
+    window.GOK_GAMES.drawCannon(document.getElementById('game-cannon-canvas'));
+  }
+
   if (state.tab === 'lab') {
     const ch = chapters.find(c => c.id === state.activeChapterId);
     const def = SIM.defs[state.activeChapterId];
@@ -934,8 +939,13 @@ function renderAllFormulas() {
       <div class="space-y">
         ${ch.formulas.map(f => `<div style="border-top:1px dashed var(--border);padding-top:6px;"><div class="formula-box text-sm">${f.eq}</div><div class="text-xs muted">${f.label}</div></div>`).join('')}
       </div>
+      <div id="forigin-${ch.id}" class="hint-box hidden space-y">
+        <div class="font-bold" style="color:var(--primary);">📐 ที่มาของสูตรบทนี้:</div>
+        ${(ch.derivation || []).map(d => `<div><strong>${d.step}</strong>: ${d.detail}</div>`).join('')}
+      </div>
       <div class="row">
-        <button onclick="openLab('${ch.id}')" class="btn btn-xs" style="flex:1;">🔬 แล็บ</button>
+        <button onclick="document.getElementById('forigin-${ch.id}').classList.toggle('hidden'); SFX.click();" class="btn btn-xs" style="flex:1;">📐 ดูที่มาสูตร</button>
+        <button onclick="openLab('${ch.id}')" class="btn btn-xs">🔬 แล็บ</button>
         <button onclick="openTextbook('${ch.id}')" class="btn btn-xs">📖 ตำรา</button>
       </div>
     </div>
@@ -1084,6 +1094,12 @@ window.addEventListener('load', () => {
   if (state.tab === 'textbook') typesetMath(document.getElementById('tb-article-body'));
 });
 
+// Mini-game reward callback
+window.onMiniGameReward = function(xp, reason) {
+  burstConfetti(36);
+  addXP(xp, reason);
+};
+
 // ==================== INIT ====================
 applyTheme();
 updateHUD();
@@ -1093,5 +1109,6 @@ renderReferenceTables();
 renderGlossary();
 updateConverter();
 renderAllFormulas();
+if (window.GOK_GAMES) window.GOK_GAMES.initGames();
 switchTab('hub');
 requestAnimationFrame(tick);

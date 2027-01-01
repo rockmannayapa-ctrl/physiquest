@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
-  <link rel="stylesheet" href="styles.css?v=4.0" />
+  <link rel="stylesheet" href="styles.css?v=5.0" />
 </head>
 <body>
   <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
@@ -24,7 +24,7 @@
           <div>
             <div class="row">
               <span class="font-bold text-lg px-font">God of Knowledge</span>
-              <span class="pill pill-gold">v4.0</span>
+              <span class="pill pill-gold">v5.0</span>
               <span class="pill rank-pill" id="hud-rank">🧪 นักเรียนห้องแล็บ</span>
             </div>
             <div class="text-xs muted">ตำราฟิสิกส์ ม.ปลาย (อิงโครง สสวท. 6 เล่ม) · 18 ห้องจำลองโต้ตอบ · คลังความรู้ & ศัพท์</div>
@@ -47,10 +47,11 @@
 
       <nav class="nav-tabs desktop-nav">
         <button data-tab="hub" class="btn btn-sm">🗺️ แผนที่ 18 บท</button>
+        <button data-tab="games" class="btn btn-sm">🎮 มินิเกม & กิจกรรม</button>
         <button data-tab="textbook" class="btn btn-sm">📖 โหมดตำราเรียน</button>
         <button data-tab="lab" class="btn btn-sm">🔬 ห้องแล็บจำลอง</button>
         <button data-tab="library" class="btn btn-sm">📚 คลังความรู้ & ศัพท์</button>
-        <button data-tab="formulas" class="btn btn-sm">📐 สูตร & แปลงหน่วย</button>
+        <button data-tab="formulas" class="btn btn-sm">📐 สูตร & ที่มา</button>
       </nav>
     </header>
 
@@ -67,9 +68,9 @@
           <div class="text-sm muted" id="hub-progress-line">สำรวจแล้ว 1/18 บท · อ่านเข้าใจ 0/18 บท · ผ่านภารกิจ 0/54 ข้อ</div>
         </div>
         <div class="row">
-          <button onclick="openTextbook('vectors')" class="btn btn-primary">📖 เปิดตำราเรียน</button>
-          <button id="btn-enter-last" class="btn btn-success">🔬 เข้าห้องแล็บล่าสุด</button>
-          <button onclick="switchTab('library')" class="btn">🔍 ค้นหาความรู้</button>
+          <button onclick="switchTab('games')" class="btn btn-primary">🎮 เล่นมินิเกมฟิสิกส์</button>
+          <button onclick="openTextbook('vectors')" class="btn btn-success">📖 เปิดตำราเรียน</button>
+          <button id="btn-enter-last" class="btn">🔬 เข้าห้องแล็บล่าสุด</button>
         </div>
       </div>
 
@@ -107,6 +108,76 @@
           <button id="btn-reset-save" class="btn btn-sm">🔄 รีเซ็ตข้อมูลทดสอบ</button>
         </div>
         <div id="badges-grid" class="grid-badges"></div>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW 1.5: PLAYABLE MINI-GAMES & ACTIVITIES ===================== -->
+    <section id="panel-games" class="hidden space-y-lg pop-in">
+      <!-- Game 1: Cannon Target Rush -->
+      <div class="card space-y">
+        <div class="between">
+          <div>
+            <div class="row">
+              <span class="pill pill-gold">🎯 ARCADE GAME</span>
+              <span class="font-bold text-lg">เกมยิงปืนใหญ่พิชิตเป้า (Target Rush)</span>
+            </div>
+            <div class="text-xs muted mt-1">คำนวณมุมและแรงยิงให้โดนเป้าสีแดงข้ามดาวเคราะห์ (โลก / ดาวอังคาร / ดวงจันทร์ + แรงลม!) — ลากบนจอเล็งได้เลย!</div>
+          </div>
+          <div class="row">
+            <span class="stat-chip tabular">แต้ม: <span id="gc-score">0</span></span>
+            <span class="stat-chip tabular" style="color:var(--coin);">🏆 สูงสุด: <span id="gc-hi">0</span></span>
+            <span class="stat-chip" id="gc-lives">❤️❤️❤️</span>
+          </div>
+        </div>
+
+        <div class="sim-frame">
+          <canvas id="game-cannon-canvas" class="sim-canvas draggable" width="720" height="360"></canvas>
+        </div>
+
+        <div class="between">
+          <div class="row">
+            <span class="pill pill-primary" id="gc-planet">โลก (g=10)</span>
+            <span class="pill" id="gc-wind">ลมสงบ</span>
+            <span class="text-sm font-bold" id="gc-msg">ลากบนจอเพื่อเล็ง แล้วกดยิง!</span>
+          </div>
+          <div class="row">
+            <button id="btn-gc-fire" class="btn btn-primary">🔥 ยิงกระสุน!</button>
+            <button id="btn-gc-reset" class="btn btn-sm">🔄 เริ่มเกมใหม่</button>
+          </div>
+        </div>
+
+        <div class="grid-2 subcard">
+          <label class="space-y">
+            <div class="between text-xs"><span>มุมยิง (θ)</span><strong id="gc-angle-lbl">45°</strong></div>
+            <input id="gc-angle" type="range" min="10" max="80" step="1" value="45" />
+          </label>
+          <label class="space-y">
+            <div class="between text-xs"><span>ความเร็วต้น (u)</span><strong id="gc-speed-lbl">21 m/s</strong></div>
+            <input id="gc-speed" type="range" min="5" max="32" step="1" value="21" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Game 2 & 3 Side-by-side -->
+      <div class="grid-2">
+        <!-- Formula & Origin Builder -->
+        <div class="card space-y">
+          <div class="between">
+            <span class="font-bold text-lg">🧩 เกมประกอบสูตร & ดูที่มา</span>
+            <span class="pill pill-warning" id="fg-streak">สตรีค: 0 🔥</span>
+          </div>
+          <div class="text-sm font-bold" id="fg-prompt">กำลังโหลด...</div>
+          <div id="fg-slots" class="subcard row" style="min-height:46px;"></div>
+          <div id="fg-pool" class="row"></div>
+          <div id="fg-feedback" class="subcard hidden"></div>
+        </div>
+
+        <!-- Predict-Then-Test Paradox Lab -->
+        <div class="card space-y">
+          <div class="font-bold text-lg">🔮 ปริศนาทายผลก่อนทดลอง (Predict & Test)</div>
+          <div class="text-xs muted">ลองทายสัญชาตญาณฟิสิกส์ของคุณ แล้วกดไปพิสูจน์ในห้องจำลองจริง!</div>
+          <div id="paradox-body" class="space-y"></div>
+        </div>
       </div>
     </section>
 
@@ -326,26 +397,28 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="mobile-nav" aria-label="เมนูมือถือ">
     <button data-tab="hub" class="mobile-nav-btn active"><span>🗺️</span><span>แผนที่</span></button>
+    <button data-tab="games" class="mobile-nav-btn"><span>🎮</span><span>เกม</span></button>
     <button data-tab="textbook" class="mobile-nav-btn"><span>📖</span><span>ตำรา</span></button>
     <button data-tab="lab" class="mobile-nav-btn"><span>🔬</span><span>แล็บ</span></button>
     <button data-tab="library" class="mobile-nav-btn"><span>📚</span><span>ความรู้</span></button>
-    <button data-tab="formulas" class="mobile-nav-btn"><span>📐</span><span>สูตร</span></button>
   </nav>
 
   <div id="toast" class="toast"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-  <script src="data/m4.js?v=4.0"></script>
-  <script src="data/m5.js?v=4.0"></script>
-  <script src="data/m6.js?v=4.0"></script>
-  <script src="data/knowledge.js?v=4.0"></script>
-  <script src="data/textbook.js?v=4.0"></script>
-  <script src="sims/engine.js?v=4.0"></script>
-  <script src="sims/mechanics.js?v=4.0"></script>
-  <script src="sims/waves.js?v=4.0"></script>
-  <script src="sims/electricity.js?v=4.0"></script>
-  <script src="sims/modern.js?v=4.0"></script>
-  <script src="app.js?v=4.0"></script>
+  <script src="data/m4.js?v=5.0"></script>
+  <script src="data/m5.js?v=5.0"></script>
+  <script src="data/m6.js?v=5.0"></script>
+  <script src="data/knowledge.js?v=5.0"></script>
+  <script src="data/textbook.js?v=5.0"></script>
+  <script src="data/textbook_ext.js?v=5.0"></script>
+  <script src="sims/engine.js?v=5.0"></script>
+  <script src="sims/mechanics.js?v=5.0"></script>
+  <script src="sims/waves.js?v=5.0"></script>
+  <script src="sims/electricity.js?v=5.0"></script>
+  <script src="sims/modern.js?v=5.0"></script>
+  <script src="games.js?v=5.0"></script>
+  <script src="app.js?v=5.0"></script>
 </body>
 </html>

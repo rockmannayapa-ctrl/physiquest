@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
-  <link rel="stylesheet" href="styles.css?v=6.0" />
+  <link rel="stylesheet" href="styles.css?v=7.0" />
 </head>
 <body>
   <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
@@ -24,7 +24,7 @@
           <div>
             <div class="row">
               <span class="font-bold text-lg px-font">God of Knowledge</span>
-              <span class="pill pill-gold">v6.0</span>
+              <span class="pill pill-gold">v7.0</span>
               <span class="pill rank-pill" id="hud-rank">🧪 นักเรียนห้องแล็บ</span>
             </div>
             <div class="text-xs muted">ตำราฟิสิกส์ ม.ปลาย (อิงโครง สสวท. 6 เล่ม) · 18 ห้องจำลองโต้ตอบ · คลังความรู้ & ศัพท์</div>
@@ -47,10 +47,11 @@
 
       <nav class="nav-tabs desktop-nav">
         <button data-tab="hub" class="btn btn-sm">🗺️ แผนที่ 18 บท</button>
-        <button data-tab="games" class="btn btn-sm">🎮 มินิเกม & กิจกรรม</button>
-        <button data-tab="textbook" class="btn btn-sm">📖 โหมดตำราเรียน</button>
-        <button data-tab="lab" class="btn btn-sm">🔬 ห้องแล็บจำลอง</button>
-        <button data-tab="library" class="btn btn-sm">📚 คลังความรู้ & ศัพท์</button>
+        <button data-tab="games" class="btn btn-sm">🎮 มินิเกม</button>
+        <button data-tab="textbook" class="btn btn-sm">📖 ตำราเรียน</button>
+        <button data-tab="lab" class="btn btn-sm">🔬 ห้องแล็บ</button>
+        <button data-tab="tools" class="btn btn-sm">🧠 เครื่องมือเรียน</button>
+        <button data-tab="library" class="btn btn-sm">📚 คลังความรู้</button>
         <button data-tab="formulas" class="btn btn-sm">📐 สูตร & ที่มา</button>
       </nav>
     </header>
@@ -68,9 +69,10 @@
           <div class="text-sm muted" id="hub-progress-line">สำรวจแล้ว 1/18 บท · อ่านเข้าใจ 0/18 บท · ผ่านภารกิจ 0/54 ข้อ</div>
         </div>
         <div class="row">
-          <button onclick="switchTab('games')" class="btn btn-primary">🎮 เล่นมินิเกมฟิสิกส์</button>
-          <button onclick="openTextbook('vectors')" class="btn btn-success">📖 เปิดตำราเรียน</button>
-          <button id="btn-enter-last" class="btn">🔬 เข้าห้องแล็บล่าสุด</button>
+          <button onclick="switchTab('games')" class="btn btn-primary">🎮 เล่น 5 มินิเกม</button>
+          <button onclick="switchTab('tools')" class="btn btn-success">🧠 เครื่องมือเรียน</button>
+          <button onclick="openTextbook('vectors')" class="btn">📖 เปิดตำรา</button>
+          <button id="btn-enter-last" class="btn">🔬 แล็บล่าสุด</button>
         </div>
       </div>
 
@@ -405,6 +407,67 @@
       </div>
     </section>
 
+    <!-- ===================== VIEW 3.5: STUDY TOOLS SUITE ===================== -->
+    <section id="panel-tools" class="hidden space-y pop-in">
+      <div class="card between">
+        <div class="font-bold text-lg">🧠 เครื่องมือช่วยเรียนอัจฉริยะ (5 เครื่องมือ)</div>
+        <div class="row" id="tool-subtabs">
+          <button data-stool="cmap" class="btn btn-xs btn-primary">🕸️ แผนผังความรู้</button>
+          <button data-stool="flash" class="btn btn-xs">🃏 แฟลชการ์ด (72 ใบ)</button>
+          <button data-stool="solver" class="btn btn-xs">🧮 เครื่องแก้สูตรทีละขั้น</button>
+          <button data-stool="timeline" class="btn btn-xs">⏳ ไทม์ไลน์นักฟิสิกส์</button>
+          <button data-stool="radar" class="btn btn-xs">📊 แดชบอร์ดความถนัด</button>
+        </div>
+      </div>
+
+      <!-- Tool 1: Interactive Concept Map -->
+      <div id="spanel-cmap" class="card space-y">
+        <div class="between">
+          <div>
+            <div class="font-bold text-lg">🕸️ แผนผังความเชื่อมโยงฟิสิกส์ ม.4–ม.6 (Concept Map)</div>
+            <div class="text-xs muted">คลิกวงกลมบทใดก็ได้เพื่อดูเส้นเชื่อมโยงว่าบทไหนต่อยอดมาจากบทไหน (สีฟ้า=ม.4 · สีม่วง=ม.5 · สีส้ม=ม.6 · ขอบเขียว=ครบ 100%)</div>
+          </div>
+        </div>
+        <div id="cmap-svg-wrap"></div>
+        <div id="cmap-detail" class="subcard space-y"></div>
+      </div>
+
+      <!-- Tool 2: Smart Flashcards -->
+      <div id="spanel-flash" class="card space-y hidden">
+        <div class="font-bold text-lg">🃏 แฟลชการ์ดทบทวนอัจฉริยะ (คำศัพท์ & สูตรหลักครบ 18 บท)</div>
+        <div id="flash-root" class="space-y"></div>
+      </div>
+
+      <!-- Tool 3: Step-by-Step Smart Formula Solver -->
+      <div id="spanel-solver" class="card space-y hidden">
+        <div>
+          <div class="font-bold text-lg">🧮 เครื่องแก้สูตรฟิสิกส์ทีละขั้น (Smart Formula Solver)</div>
+          <div class="text-xs muted">เลือกสูตร เลือกตัวแปรที่อยากหา และกรอกตัวเลข ระบบย้ายข้างสูตร แทนค่า และแสดงคำตอบพร้อมหน่วยให้อัตโนมัติ!</div>
+        </div>
+        <div id="solver-root" class="space-y"></div>
+      </div>
+
+      <!-- Tool 4: Physicist History Timeline -->
+      <div id="spanel-timeline" class="card space-y hidden">
+        <div>
+          <div class="font-bold text-lg">⏳ ไทม์ไลน์นักฟิสิกส์ผู้เปลี่ยนโลก (250 BC – ศตวรรษที่ 21)</div>
+          <div class="text-xs muted">รู้จักเรื่องราวเบื้องหลังการค้นพบ 20 เหตุการณ์สำคัญ พร้อมปุ่มกดไปทดลองจริงในห้องแล็บ!</div>
+        </div>
+        <div id="timeline-root" class="space-y"></div>
+      </div>
+
+      <!-- Tool 5: Mastery Radar & Analytics Dashboard -->
+      <div id="spanel-radar" class="card space-y hidden">
+        <div class="font-bold text-lg">📊 แดชบอร์ดวิเคราะห์ความถนัด 6 หมวดฟิสิกส์</div>
+        <div class="grid-2" style="align-items:center;">
+          <div>
+            <canvas id="radar-canvas" class="radar-canvas" width="460" height="390"></canvas>
+          </div>
+          <div id="radar-summary" class="space-y"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- ===================== VIEW 4: GLOBAL KNOWLEDGE LIBRARY ===================== -->
     <section id="panel-library" class="hidden space-y pop-in">
       <div class="card card-hero space-y">
@@ -479,27 +542,30 @@
     <button data-tab="games" class="mobile-nav-btn"><span>🎮</span><span>เกม</span></button>
     <button data-tab="textbook" class="mobile-nav-btn"><span>📖</span><span>ตำรา</span></button>
     <button data-tab="lab" class="mobile-nav-btn"><span>🔬</span><span>แล็บ</span></button>
-    <button data-tab="library" class="mobile-nav-btn"><span>📚</span><span>ความรู้</span></button>
+    <button data-tab="tools" class="mobile-nav-btn"><span>🧠</span><span>เครื่องมือ</span></button>
   </nav>
 
   <div id="toast" class="toast"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-  <script src="data/m4.js?v=6.0"></script>
-  <script src="data/m5.js?v=6.0"></script>
-  <script src="data/m6.js?v=6.0"></script>
-  <script src="data/knowledge.js?v=6.0"></script>
-  <script src="data/textbook.js?v=6.0"></script>
-  <script src="data/textbook_ext.js?v=6.0"></script>
-  <script src="data/textbook_m56.js?v=6.0"></script>
-  <script src="sims/engine.js?v=6.0"></script>
-  <script src="sims/mechanics.js?v=6.0"></script>
-  <script src="sims/waves.js?v=6.0"></script>
-  <script src="sims/electricity.js?v=6.0"></script>
-  <script src="sims/modern.js?v=6.0"></script>
-  <script src="games.js?v=6.0"></script>
-  <script src="games_extra.js?v=6.0"></script>
-  <script src="app.js?v=6.0"></script>
+  <script src="data/m4.js?v=7.0"></script>
+  <script src="data/m5.js?v=7.0"></script>
+  <script src="data/m6.js?v=7.0"></script>
+  <script src="data/knowledge.js?v=7.0"></script>
+  <script src="data/textbook.js?v=7.0"></script>
+  <script src="data/textbook_ext.js?v=7.0"></script>
+  <script src="data/textbook_m56.js?v=7.0"></script>
+  <script src="data/history.js?v=7.0"></script>
+  <script src="sims/engine.js?v=7.0"></script>
+  <script src="sims/mechanics.js?v=7.0"></script>
+  <script src="sims/waves.js?v=7.0"></script>
+  <script src="sims/electricity.js?v=7.0"></script>
+  <script src="sims/modern.js?v=7.0"></script>
+  <script src="games.js?v=7.0"></script>
+  <script src="games_extra.js?v=7.0"></script>
+  <script src="solver.js?v=7.0"></script>
+  <script src="tools.js?v=7.0"></script>
+  <script src="app.js?v=7.0"></script>
 </body>
 </html>

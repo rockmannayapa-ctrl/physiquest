@@ -23,6 +23,7 @@ const saved = loadSaved();
 const state = {
   tab: 'hub',
   gameTab: 'cannon',
+  toolTab: 'cmap',
   theoryTab: 'quick',
   theme: saved.theme || 'dark',
   soundOn: saved.soundOn !== false,
@@ -260,9 +261,17 @@ function renderDailyQuestCard() {
   btn.textContent = doneToday ? '🔬 เข้าแล็บซ้ำ' : '🚀 ไปทำภารกิจวันนี้';
 }
 
+function getChapterProgressPct(chId) {
+  const def = SIM.defs[chId];
+  const totalC = def ? def.challenges.length : 3;
+  const doneC = (state.doneChallenges[chId] || []).length;
+  const readOk = state.readIds.has(chId) ? 1 : 0;
+  return Math.round(((doneC + readOk) / (totalC + 1)) * 100);
+}
+
 function switchTab(tab) {
   state.tab = tab;
-  ['hub', 'games', 'textbook', 'lab', 'library', 'formulas'].forEach(t => {
+  ['hub', 'games', 'textbook', 'lab', 'tools', 'library', 'formulas'].forEach(t => {
     document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
     document.querySelectorAll(`[data-tab="${t}"]`).forEach(btn => {
       if (btn.classList.contains('mobile-nav-btn')) btn.classList.toggle('active', t === tab);
@@ -272,6 +281,7 @@ function switchTab(tab) {
   if (tab === 'hub') renderHub();
   if (tab === 'textbook') renderTextbook(state.activeTextbookId);
   if (tab === 'lab') SIM.readColors();
+  if (tab === 'tools' && window.GOK_TOOLS) window.GOK_TOOLS.refresh();
   if (tab === 'library') renderGlossary();
   if (tab === 'formulas') renderAllFormulas();
 }
@@ -985,6 +995,16 @@ document.querySelectorAll('#game-subtabs [data-gtab]').forEach(btn => btn.addEve
   });
   document.querySelectorAll('#game-subtabs [data-gtab]').forEach(b => b.classList.toggle('btn-primary', b.dataset.gtab === state.gameTab));
 }));
+
+document.querySelectorAll('#tool-subtabs [data-stool]').forEach(btn => btn.addEventListener('click', () => {
+  SFX.click();
+  state.toolTab = btn.dataset.stool;
+  ['cmap', 'flash', 'solver', 'timeline', 'radar'].forEach(s => {
+    document.getElementById(`spanel-${s}`)?.classList.toggle('hidden', s !== state.toolTab);
+  });
+  document.querySelectorAll('#tool-subtabs [data-stool]').forEach(b => b.classList.toggle('btn-primary', b.dataset.stool === state.toolTab));
+  if ((state.toolTab === 'radar' || state.toolTab === 'cmap') && window.GOK_TOOLS) window.GOK_TOOLS.refresh();
+}));
 document.querySelectorAll('#theory-subtabs [data-ttab]').forEach(btn => btn.addEventListener('click', () => {
   SFX.click();
   state.theoryTab = btn.dataset.ttab;
@@ -993,7 +1013,13 @@ document.querySelectorAll('#theory-subtabs [data-ttab]').forEach(btn => btn.addE
 }));
 document.querySelectorAll('.grade-pill').forEach(p => p.addEventListener('click', () => { SFX.click(); state.gradeFilter = p.dataset.grade; renderHub(); }));
 
-document.getElementById('btn-theme').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); applyTheme(); SFX.click(); });
+document.getElementById('btn-theme').addEventListener('click', () => {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  saveState();
+  applyTheme();
+  if (state.tab === 'tools' && window.GOK_TOOLS) window.GOK_TOOLS.refresh();
+  SFX.click();
+});
 document.getElementById('btn-sound').addEventListener('click', () => { state.soundOn = !state.soundOn; SFX.set(state.soundOn); saveState(); applyTheme(); if (state.soundOn) SFX.click(); });
 
 document.getElementById('btn-enter-last').addEventListener('click', () => openLab(state.activeChapterId));
@@ -1124,6 +1150,8 @@ updateConverter();
 renderAllFormulas();
 if (window.GOK_GAMES) window.GOK_GAMES.initGames();
 if (window.GOK_GAMES_EXTRA) window.GOK_GAMES_EXTRA.initExtraGames();
+if (window.GOK_SOLVER) window.GOK_SOLVER.init();
+if (window.GOK_TOOLS) window.GOK_TOOLS.init(getChapterProgressPct);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }

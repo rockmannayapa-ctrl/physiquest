@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#38bdf8" />
-  <title>PhysiQuest — ห้องทดลองจำลองฟิสิกส์ ม.ปลาย</title>
+  <title>God of Knowledge — คลังความรู้ & ห้องทดลองฟิสิกส์ ม.ปลาย</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=2.0" />
+  <link rel="stylesheet" href="styles.css?v=3.0" />
 </head>
 <body>
   <div class="container">
@@ -17,13 +17,13 @@
     <header class="card">
       <div class="between">
         <div class="row">
-          <div class="brand-icon px-font">Φ</div>
+          <div class="brand-icon px-font">Ω</div>
           <div>
             <div class="row">
-              <span class="font-bold text-lg px-font">PhysiQuest</span>
-              <span class="pill pill-primary">SANDBOX LAB v2.0</span>
+              <span class="font-bold text-lg px-font">God of Knowledge</span>
+              <span class="pill pill-gold">v3.0</span>
             </div>
-            <div class="text-xs muted">เกมจำลองการทดลอง & ทฤษฎีฟิสิกส์ ม.ปลาย (ครบ 18 บท ม.4–ม.6)</div>
+            <div class="text-xs muted">คลังความรู้ฟิสิกส์ ม.ปลาย (ม.4–ม.6) · 18 ห้องจำลองโต้ตอบ · พิสูจน์สูตร & ศัพท์ครบชุด</div>
           </div>
         </div>
 
@@ -41,9 +41,10 @@
       </div>
 
       <nav class="nav-tabs desktop-nav">
-        <button data-tab="hub" class="btn btn-sm">🗺️ เลือกบททดลอง (18 บท)</button>
+        <button data-tab="hub" class="btn btn-sm">🗺️ แผนที่ 18 บท</button>
         <button data-tab="lab" class="btn btn-sm">🔬 ห้องแล็บ & ทฤษฎี</button>
-        <button data-tab="formulas" class="btn btn-sm">📐 คลังสูตร & แปลงหน่วย</button>
+        <button data-tab="library" class="btn btn-sm">📚 คลังความรู้ & ศัพท์</button>
+        <button data-tab="formulas" class="btn btn-sm">📐 สูตร & แปลงหน่วย</button>
       </nav>
     </header>
 
@@ -52,22 +53,21 @@
       <div class="card card-hero between">
         <div class="space-y">
           <div class="row">
-            <span class="pill pill-success">โหมดจำลองอิสระ + ภารกิจท้าทาย</span>
-            <span class="text-xs muted" id="hub-progress-line">ทดลองแล้ว 0/18 บท · ผ่านภารกิจ 0/54 ข้อ</span>
+            <span class="pill pill-gold">⚡ GOD OF KNOWLEDGE</span>
+            <span class="pill pill-success">18 ห้องจำลอง · 54 ตัวอย่างชีวิตจริง · 54 คำศัพท์</span>
           </div>
-          <div class="font-bold text-xl">เรียนรู้ฟิสิกส์จากการ "ปรับ-ทดลอง-สังเกตเห็นจริง"</div>
-          <div class="text-sm muted">
-            เลือกบทเรียนที่สนใจเพื่อเข้าห้องจำลองโต้ตอบ อ่านสรุปทฤษฎีแบบเข้าใจง่ายข้างหน้าต่างทดลอง และพิชิตภารกิจ 3 ดาวประจำบท
-          </div>
+          <div class="font-bold text-xl">เรียนรู้ฟิสิกส์ลึกถึงแก่น จากการทดลองจริงและคลังความรู้ 4 ระดับ</div>
+          <div class="text-sm muted" id="hub-progress-line">สำรวจแล้ว 1/18 บท · ผ่านภารกิจ 0/54 ข้อ</div>
         </div>
         <div class="row">
           <button id="btn-enter-last" class="btn btn-primary">🔬 เปิดห้องแล็บล่าสุด</button>
+          <button onclick="switchTab('library')" class="btn">🔍 ค้นหาคลังความรู้</button>
         </div>
       </div>
 
       <!-- Grade Filters -->
       <div class="between">
-        <div class="font-bold text-lg">📚 บทเรียนจำลองฟิสิกส์ ม.4 – ม.6 (18 บท)</div>
+        <div class="font-bold text-lg">📚 แผนที่ความรู้และห้องจำลอง ม.4 – ม.6</div>
         <div class="row">
           <button data-grade="all" class="btn btn-sm grade-pill">ทั้งหมด (18)</button>
           <button data-grade="ม.4" class="btn btn-sm grade-pill">ม.4 (7)</button>
@@ -78,22 +78,22 @@
 
       <div id="chapters-grid" class="grid-3"></div>
 
-      <!-- Achievement Badges -->
+      <!-- Badges -->
       <div class="card space-y">
         <div class="between">
-          <div class="font-bold">🏅 เหรียญตรานักทดลอง</div>
+          <div class="font-bold">🏅 เหรียญตราความสำเร็จ</div>
           <button id="btn-reset-save" class="btn btn-sm">🔄 รีเซ็ตข้อมูลทดสอบ</button>
         </div>
         <div id="badges-grid" class="grid-badges"></div>
       </div>
     </section>
 
-    <!-- ===================== VIEW 2: INTERACTIVE LAB + THEORY ===================== -->
+    <!-- ===================== VIEW 2: INTERACTIVE LAB + 4-LAYER THEORY ===================== -->
     <section id="panel-lab" class="hidden space-y pop-in">
-      <!-- Quick Chapter Strip & Nav -->
+      <!-- Top Chapter Bar -->
       <div class="card between">
         <div class="row">
-          <button id="btn-back-hub" class="btn btn-sm">← กลับหน้ารวมบท</button>
+          <button id="btn-back-hub" class="btn btn-sm">← แผนที่</button>
           <span id="lab-grade-pill" class="pill pill-primary">ม.4</span>
           <span id="lab-title" class="font-bold text-lg">ชื่อบท</span>
         </div>
@@ -105,19 +105,26 @@
 
       <div id="lab-chapter-strip" class="nowrap-scroll"></div>
 
-      <!-- Main Split Workspace: Left = Sandbox + Challenges | Right = Theory + Formulas -->
       <div class="grid-lab">
-        <!-- LEFT COLUMN: SIMULATION SANDBOX + MINI CHALLENGES -->
+        <!-- LEFT: SIMULATION SANDBOX + SPEED + PRESETS + CHALLENGES -->
         <div class="space-y">
           <div class="card space-y">
             <div class="between">
               <div class="row">
-                <span class="font-bold">🔬 ห้องจำลองโต้ตอบ (Sandbox)</span>
+                <span class="font-bold">🔬 ห้องจำลองโต้ตอบ</span>
                 <span class="pill pill-success">LIVE</span>
               </div>
               <div class="row">
-                <button id="btn-sim-play" class="btn btn-sm btn-primary">⏸ หยุดชั่วคราว</button>
-                <button id="btn-sim-reset" class="btn btn-sm">🔄 รีเซ็ตฉาก</button>
+                <button id="btn-sim-play" class="btn btn-xs btn-primary">⏸ หยุด</button>
+                <button id="btn-sim-step" class="btn btn-xs" title="เดินหน้าทีละเฟรม">⏭ +1</button>
+                <select id="sim-speed" class="select" style="width:auto;padding:3px 7px;font-size:12px;" title="ความเร็วจำลอง">
+                  <option value="0.25">0.25× ช้ามาก</option>
+                  <option value="0.5">0.5× สโลว์</option>
+                  <option value="1" selected>1× ปกติ</option>
+                  <option value="2">2× เร็ว</option>
+                </select>
+                <button id="btn-sim-reset" class="btn btn-xs">🔄 รีเซ็ต</button>
+                <button id="btn-sim-snap" class="btn btn-xs" title="ดาวน์โหลดภาพ PNG">📸</button>
               </div>
             </div>
 
@@ -125,66 +132,99 @@
               <canvas id="sim-canvas" class="sim-canvas" width="720" height="400"></canvas>
             </div>
 
+            <!-- Live Substituted Formula -->
+            <div class="live-formula-bar">
+              <span class="text-xs font-bold muted">⚡ สูตรคำนวณสด:</span>
+              <span id="live-formula-text" class="formula-box text-sm tabular"></span>
+            </div>
+
             <!-- Live Readouts -->
             <div id="sim-readout" class="grid-3"></div>
 
-            <!-- Interactive Sliders / Option Toggles -->
+            <!-- Presets + Controls -->
             <div class="subcard space-y">
-              <div class="text-xs font-bold muted">🎛️ ปรับค่าตัวแปรเพื่อทดลอง:</div>
+              <div class="between">
+                <span class="text-xs font-bold muted">🎛️ ปรับค่าตัวแปร (หรือเลือกตัวอย่างด่วน):</span>
+                <div id="sim-presets" class="row"></div>
+              </div>
               <div id="sim-controls" class="grid-2"></div>
             </div>
           </div>
 
-          <!-- 3 Mini-Challenges -->
+          <!-- 3 Mini-Challenges with Hints -->
           <div class="card space-y">
             <div class="between">
-              <div class="font-bold">🎯 ภารกิจท้าทายในแล็บนี้ (ทำได้จากการปรับจำลอง!)</div>
+              <div class="font-bold">🎯 ภารกิจท้าทายประจำบท (ผ่านจากการทดลองจริง)</div>
               <span id="lab-stars" class="stars">☆☆☆</span>
             </div>
             <div id="lab-challenges" class="space-y"></div>
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: RICH THEORY & FORMULAS -->
-        <div class="space-y">
-          <div class="card space-y">
-            <div class="between">
-              <span class="font-bold text-lg" id="theory-header">📘 สรุปทฤษฎีและหลักการ</span>
-              <button id="btn-mark-read" class="btn btn-sm">✓ อ่านเข้าใจแล้ว (+20 XP)</button>
-            </div>
-
-            <p id="theory-summary" style="margin:0;"></p>
-
-            <div id="theory-cards" class="space-y"></div>
-
-            <div class="subcard space-y" style="border-color:var(--primary);">
-              <div class="font-bold text-xs" style="color:var(--primary);">👀 ลองสังเกตในภาพจำลองด้านข้างดูสิ:</div>
-              <ul id="theory-try-list" style="margin:4px 0 0;padding-left:18px;" class="text-sm space-y"></ul>
-            </div>
-
-            <div class="subcard" style="border-color:var(--warning);">
-              <strong style="color:var(--warning);">⚠️ จุดที่คนมักเข้าใจผิด:</strong>
-              <span id="theory-pitfall" class="text-sm"></span>
-            </div>
-
-            <div class="subcard space-y">
-              <div class="font-bold text-xs muted">📐 สูตรสำคัญประจำบท:</div>
-              <div id="theory-formulas" class="space-y"></div>
-            </div>
+        <!-- RIGHT: 4-LAYER DEEP KNOWLEDGE PANEL -->
+        <div class="card space-y">
+          <div class="between">
+            <span class="font-bold text-lg">📘 คลังความรู้ประจำบท</span>
+            <button id="btn-mark-read" class="btn btn-sm">✓ อ่านเข้าใจแล้ว (+20 XP)</button>
           </div>
+
+          <div class="theory-subtabs" id="theory-subtabs">
+            <button data-ttab="quick" class="btn btn-xs btn-primary">📌 สรุปเร็ว</button>
+            <button data-ttab="deep" class="btn btn-xs">🧠 เจาะลึก & พิสูจน์</button>
+            <button data-ttab="real" class="btn btn-xs">🌍 ชีวิตจริง</button>
+            <button data-ttab="terms" class="btn btn-xs">📖 ศัพท์ & สูตร</button>
+          </div>
+
+          <div id="theory-body" class="space-y pop-in"></div>
         </div>
       </div>
     </section>
 
-    <!-- ===================== VIEW 3: FORMULA & UNIT REFERENCE ===================== -->
-    <section id="panel-formulas" class="hidden space-y pop-in">
+    <!-- ===================== VIEW 3: GLOBAL KNOWLEDGE LIBRARY ===================== -->
+    <section id="panel-library" class="hidden space-y pop-in">
+      <!-- Global Search -->
+      <div class="card card-hero space-y">
+        <div class="font-bold text-lg">🔍 ค้นหาคลังความรู้ฟิสิกส์ทั้งระบบ (Global Knowledge Search)</div>
+        <div class="text-xs muted">พิมพ์คำศัพท์ ชื่อสูตร หลักการ หรือตัวอย่างชีวิตจริง (เช่น "ถุงลม", "สเนลล์", "ครึ่งชีวิต", "โฟตอน", "เดดซี")</div>
+        <input id="global-search-input" class="input" type="text" placeholder="พิมพ์คำที่อยากค้นหาใน God of Knowledge..." />
+        <div id="global-search-results" class="space-y"></div>
+      </div>
+
+      <!-- Glossary -->
       <div class="card space-y">
         <div class="between">
           <div>
-            <div class="font-bold text-lg">🔄 ตัวแปลงหน่วยฟิสิกส์ SI ด่วน</div>
-            <div class="text-xs muted">ใช้เทียบหน่วยก่อนปรับค่าหรือคำนวณในบทต่างๆ</div>
+            <div class="font-bold text-lg">📖 พจนานุกรมคำศัพท์ฟิสิกส์ (<span id="glossary-count">54</span> คำ)</div>
+            <div class="text-xs muted">รวมนิยามสำคัญครบ ม.4–ม.6 คลิกเพื่อเปิดห้องทดลองของบทนั้นทันที</div>
           </div>
+          <input id="glossary-filter" class="input" style="max-width:260px;" type="text" placeholder="กรองคำศัพท์..." />
         </div>
+        <div id="glossary-grid" class="grid-3"></div>
+      </div>
+
+      <!-- Physical Constants & SI Prefixes -->
+      <div class="grid-2">
+        <div class="card space-y" style="overflow-x:auto;">
+          <div class="font-bold text-lg">⚛️ ตารางค่าคงที่ฟิสิกส์สำคัญ (SI)</div>
+          <table class="data-table">
+            <thead><tr><th>สัญลักษณ์</th><th>ความหมาย</th><th>ค่าที่ใช้คำนวณ</th></tr></thead>
+            <tbody id="constants-tbody"></tbody>
+          </table>
+        </div>
+        <div class="card space-y" style="overflow-x:auto;">
+          <div class="font-bold text-lg">📏 คำอุปสรรคหน่วย SI (Prefixes)</div>
+          <table class="data-table">
+            <thead><tr><th>สัญลักษณ์</th><th>ชื่อเรียก</th><th>ตัวคูณ</th></tr></thead>
+            <tbody id="prefixes-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW 4: FORMULA & UNIT CONVERTER ===================== -->
+    <section id="panel-formulas" class="hidden space-y pop-in">
+      <div class="card space-y">
+        <div class="font-bold text-lg">🔄 ตัวแปลงหน่วยฟิสิกส์ SI ด่วน</div>
         <div class="grid-3">
           <select id="conv-type" class="select">
             <option value="kmh_ms">km/h → m/s (อัตราเร็ว)</option>
@@ -214,18 +254,22 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="mobile-nav" aria-label="เมนูมือถือ">
     <button data-tab="hub" class="mobile-nav-btn active"><span>🗺️</span><span>18 บท</span></button>
-    <button data-tab="lab" class="mobile-nav-btn"><span>🔬</span><span>ห้องแล็บ</span></button>
-    <button data-tab="formulas" class="mobile-nav-btn"><span>📐</span><span>คลังสูตร</span></button>
+    <button data-tab="lab" class="mobile-nav-btn"><span>🔬</span><span>แล็บ</span></button>
+    <button data-tab="library" class="mobile-nav-btn"><span>📚</span><span>ความรู้</span></button>
+    <button data-tab="formulas" class="mobile-nav-btn"><span>📐</span><span>สูตร</span></button>
   </nav>
 
   <div id="toast" class="toast"></div>
 
-  <script src="data/chapters.js?v=2.0"></script>
-  <script src="sims/engine.js?v=2.0"></script>
-  <script src="sims/mechanics.js?v=2.0"></script>
-  <script src="sims/waves.js?v=2.0"></script>
-  <script src="sims/electricity.js?v=2.0"></script>
-  <script src="sims/modern.js?v=2.0"></script>
-  <script src="app.js?v=2.0"></script>
+  <script src="data/m4.js?v=3.0"></script>
+  <script src="data/m5.js?v=3.0"></script>
+  <script src="data/m6.js?v=3.0"></script>
+  <script src="data/knowledge.js?v=3.0"></script>
+  <script src="sims/engine.js?v=3.0"></script>
+  <script src="sims/mechanics.js?v=3.0"></script>
+  <script src="sims/waves.js?v=3.0"></script>
+  <script src="sims/electricity.js?v=3.0"></script>
+  <script src="sims/modern.js?v=3.0"></script>
+  <script src="app.js?v=3.0"></script>
 </body>
 </html>

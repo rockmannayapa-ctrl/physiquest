@@ -1,10 +1,10 @@
 {
-  "name": "PhysiQuest — ห้องทดลองจำลองฟิสิกส์ ม.ปลาย",
-  "short_name": "PhysiQuest",
-  "description": "เกมจำลองการทดลองและสรุปทฤษฎีฟิสิกส์ ม.ปลาย ครบ 18 บท (ม.4–ม.6)",
+  "name": "God of Knowledge — คลังความรู้ & ห้องทดลองฟิสิกส์ ม.ปลาย",
+  "short_name": "God of Knowledge",
+  "description": "คลังความรู้ฟิสิกส์ ม.ปลาย ครบ 18 บท พร้อมห้องจำลองโต้ตอบ การพิสูจน์สูตร ตัวอย่างชีวิตจริง และพจนานุกรมฟิสิกส์",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0c1222",
+  "background_color": "#0b1120",
   "theme_color": "#38bdf8",
   "orientation": "portrait-primary"
 }

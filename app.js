@@ -1,12 +1,13 @@
-const { chapters, badges } = window.CHAPTERS_DATA;
+const { chapters, glossary, constants, prefixes, badges } = window.GOK_DATA;
 const SIM = window.SIM;
 const SFX = window.SFX;
 
-const STORAGE_KEY = 'physiquest_sandbox_v2';
+const STORAGE_KEY_V3 = 'god_of_knowledge_v3';
+const STORAGE_KEY_V2 = 'physiquest_sandbox_v2';
 
 function loadSaved() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY_V3) || localStorage.getItem(STORAGE_KEY_V2);
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
@@ -17,6 +18,7 @@ const saved = loadSaved();
 
 const state = {
   tab: 'hub',
+  theoryTab: 'quick',
   theme: saved.theme || 'dark',
   soundOn: saved.soundOn !== false,
   xp: saved.xp ?? 0,
@@ -25,15 +27,14 @@ const state = {
   activeChapterId: saved.activeChapterId || 'vectors',
   visitedIds: new Set(saved.visitedIds || ['vectors']),
   readIds: new Set(saved.readIds || []),
-  // doneChallenges: { chapterId: [0, 2] }
   doneChallenges: saved.doneChallenges || {},
   unlockedBadges: new Set(saved.unlockedBadges || []),
-  playing: true
+  playing: true,
+  speed: 1
 };
 
 SFX.set(state.soundOn);
 
-// Runtime simulation state & current parameter values per chapter
 let simState = {};
 let simParams = {};
 let lastFrame = performance.now();
@@ -41,7 +42,7 @@ let lastReadoutMs = 0;
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
       theme: state.theme,
       soundOn: state.soundOn,
       xp: state.xp,
@@ -53,7 +54,7 @@ function saveState() {
       unlockedBadges: [...state.unlockedBadges]
     }));
   } catch {
-    // ignore quota errors
+    // ignore storage errors
   }
 }
 
@@ -102,16 +103,16 @@ function checkBadges() {
     ['master_ch', hasFullChapter],
     ['explorer_all', state.visitedIds.size >= chapters.length]
   ];
-  let unlockedNow = null;
+  let newly = null;
   rules.forEach(([id, ok]) => {
     if (ok && !state.unlockedBadges.has(id)) {
       state.unlockedBadges.add(id);
-      unlockedNow = badges.find(b => b.id === id);
+      newly = badges.find(b => b.id === id);
     }
   });
-  if (unlockedNow) {
+  if (newly) {
     SFX.win();
-    showToast(`🏅 ปลดล็อกเหรียญตรา: ${unlockedNow.icon} ${unlockedNow.title}!`);
+    showToast(`🏅 ปลดล็อกเหรียญตรา: ${newly.icon} ${newly.title}!`);
     renderBadges();
   }
 }
@@ -134,13 +135,13 @@ function updateHUD() {
 
   const line = document.getElementById('hub-progress-line');
   if (line) {
-    line.textContent = `สำรวจแล้ว ${state.visitedIds.size}/${chapters.length} บท · ผ่านภารกิจ ${doneTot}/${maxTot} ข้อ`;
+    line.textContent = `สำรวจแล้ว ${state.visitedIds.size}/${chapters.length} บท · อ่านเข้าใจ ${state.readIds.size}/${chapters.length} บท · ผ่านภารกิจ ${doneTot}/${maxTot} ข้อ`;
   }
 }
 
 function switchTab(tab) {
   state.tab = tab;
-  ['hub', 'lab', 'formulas'].forEach(t => {
+  ['hub', 'lab', 'library', 'formulas'].forEach(t => {
     document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
     document.querySelectorAll(`[data-tab="${t}"]`).forEach(btn => {
       if (btn.classList.contains('mobile-nav-btn')) btn.classList.toggle('active', t === tab);
@@ -149,6 +150,7 @@ function switchTab(tab) {
   });
   if (tab === 'hub') renderHub();
   if (tab === 'lab') SIM.readColors();
+  if (tab === 'library') renderGlossary();
   if (tab === 'formulas') renderAllFormulas();
 }
 
@@ -192,7 +194,7 @@ function renderHub() {
             <div class="xp-track wide mt-1"><div class="xp-fill ${pct >= 100 ? 'success' : ''}" style="width:${pct}%"></div></div>
           </div>
         </div>
-        <button class="btn btn-primary btn-sm w-full">🔬 เปิดแล็บจำลอง & ทฤษฎี</button>
+        <button class="btn btn-primary btn-sm w-full">🔬 เปิดแล็บ & คลังความรู้</button>
       </div>
     `;
   }).join('');
@@ -215,20 +217,21 @@ function renderBadges() {
   }).join('');
 }
 
-// ==================== LAB + THEORY VIEW ====================
-function initSimParams(def, keepExisting = false) {
-  if (!keepExisting) simParams = {};
+// ==================== LAB + 4-LAYER KNOWLEDGE VIEW ====================
+function initSimParams(def, overrideVals) {
+  simParams = {};
   def.params.forEach(pm => {
-    if (!keepExisting || simParams[pm.k] === undefined) simParams[pm.k] = pm.val;
+    simParams[pm.k] = (overrideVals && overrideVals[pm.k] !== undefined) ? overrideVals[pm.k] : pm.val;
   });
   simState = {};
   def.reset(simState, simParams);
   def.step(simState, simParams, 0);
 }
 
-function openLab(chapterId) {
+function openLab(chapterId, initialTheoryTab = 'quick') {
   SFX.click();
   state.activeChapterId = chapterId;
+  state.theoryTab = initialTheoryTab;
   state.visitedIds.add(chapterId);
   saveState();
   checkBadges();
@@ -237,14 +240,16 @@ function openLab(chapterId) {
   const ch = chapters.find(c => c.id === chapterId);
   const def = SIM.defs[chapterId];
   state.playing = true;
-  document.getElementById('btn-sim-play').textContent = '⏸ หยุดชั่วคราว';
+  document.getElementById('btn-sim-play').textContent = '⏸ หยุด';
 
-  initSimParams(def, false);
+  initSimParams(def);
   renderLabHeader(ch);
+  renderPresets(ch, def);
   renderLabControls(def);
   renderLabChallenges(ch, def);
   renderTheoryPanel(ch);
   switchTab('lab');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function renderLabHeader(ch) {
@@ -254,11 +259,29 @@ function renderLabHeader(ch) {
   document.getElementById('lab-title').textContent = `${ch.icon} ${ch.title}`;
 
   document.getElementById('lab-chapter-strip').innerHTML = chapters.map(item => `
-    <button onclick="openLab('${item.id}')" class="btn btn-sm ${item.id === ch.id ? 'btn-primary' : ''}">
+    <button onclick="openLab('${item.id}')" class="btn btn-xs ${item.id === ch.id ? 'btn-primary' : ''}">
       ${item.icon} ${item.title}
     </button>
   `).join('');
 }
+
+function renderPresets(ch, def) {
+  const wrap = document.getElementById('sim-presets');
+  const presets = ch.presets || [];
+  wrap.innerHTML = presets.map((pr, idx) =>
+    `<button class="btn btn-xs" onclick="applyPreset(${idx})">⚡ ${pr.name}</button>`
+  ).join('');
+}
+
+window.applyPreset = function(idx) {
+  const ch = chapters.find(c => c.id === state.activeChapterId);
+  const def = SIM.defs[state.activeChapterId];
+  if (!ch || !def || !ch.presets[idx]) return;
+  SFX.click();
+  initSimParams(def, ch.presets[idx].vals);
+  renderLabControls(def);
+  showToast(`โหลดตัวอย่าง: ${ch.presets[idx].name}`);
+};
 
 function renderLabControls(def) {
   const ctrl = document.getElementById('sim-controls');
@@ -313,17 +336,32 @@ function renderLabChallenges(ch, def) {
 
   document.getElementById('lab-challenges').innerHTML = def.challenges.map((chal, i) => {
     const done = doneArr.includes(i);
+    const hintText = ch.hints && ch.hints[i] ? ch.hints[i] : '';
     return `
-      <div class="challenge-item ${done ? 'done' : ''}" id="chal-row-${i}">
-        <span style="font-size:16px;">${done ? '✅' : '⬜'}</span>
-        <div style="flex:1;">
-          <div class="font-bold text-xs muted">ภารกิจที่ ${i + 1} (+25 XP)</div>
-          <div>${chal.t}</div>
+      <div class="challenge-item ${done ? 'done' : ''}">
+        <div class="between" style="align-items:flex-start;">
+          <div class="row" style="align-items:flex-start;flex:1;">
+            <span style="font-size:15px;">${done ? '✅' : '⬜'}</span>
+            <div>
+              <div class="font-bold text-xs muted">ภารกิจที่ ${i + 1} (+25 XP)</div>
+              <div>${chal.t}</div>
+            </div>
+          </div>
+          ${hintText && !done ? `<button class="btn btn-xs" onclick="toggleHint(${i})">💡 ใบ้</button>` : ''}
         </div>
+        ${hintText ? `<div class="hint-box hidden" id="chal-hint-${i}">💡 ${hintText}</div>` : ''}
       </div>
     `;
   }).join('');
 }
+
+window.toggleHint = function(i) {
+  const el = document.getElementById(`chal-hint-${i}`);
+  if (el) {
+    el.classList.toggle('hidden');
+    SFX.click();
+  }
+};
 
 function evaluateChallenges() {
   const chId = state.activeChapterId;
@@ -348,32 +386,110 @@ function evaluateChallenges() {
   }
 }
 
+// ===== 4-TAB DEEP KNOWLEDGE RENDERER =====
 function renderTheoryPanel(ch) {
   const readOk = state.readIds.has(ch.id);
   const readBtn = document.getElementById('btn-mark-read');
   readBtn.textContent = readOk ? '✅ อ่านเข้าใจแล้ว' : '✓ อ่านเข้าใจแล้ว (+20 XP)';
   readBtn.className = `btn btn-sm ${readOk ? 'btn-success' : 'btn-primary'}`;
 
-  document.getElementById('theory-summary').textContent = ch.summary;
-  document.getElementById('theory-cards').innerHTML = ch.theory.map(item => `
-    <div class="theory-block space-y">
-      <div class="font-bold text-sm" style="color:var(--primary);">${item.heading}</div>
-      <div class="text-sm">${item.body}</div>
-      ${item.eq ? `<div class="formula-box text-sm" style="padding-top:2px;">${item.eq}</div>` : ''}
-    </div>
-  `).join('');
+  document.querySelectorAll('#theory-subtabs [data-ttab]').forEach(btn => {
+    btn.classList.toggle('btn-primary', btn.dataset.ttab === state.theoryTab);
+  });
 
-  document.getElementById('theory-try-list').innerHTML = ch.tryList.map(t => `<li>${t}</li>`).join('');
-  document.getElementById('theory-pitfall').textContent = ' ' + ch.pitfall;
-  document.getElementById('theory-formulas').innerHTML = ch.formulas.map(f => `
-    <div class="between text-sm">
-      <span class="muted">${f.label}</span>
-      <span class="formula-box">${f.eq}</span>
-    </div>
-  `).join('');
+  const body = document.getElementById('theory-body');
+
+  if (state.theoryTab === 'quick') {
+    body.innerHTML = `
+      <p style="margin:0;">${ch.summary}</p>
+      <div class="space-y">
+        ${ch.theory.map(item => `
+          <div class="theory-block space-y">
+            <div class="font-bold text-sm" style="color:var(--primary);">${item.heading}</div>
+            <div class="text-sm">${item.body}</div>
+            ${item.eq ? `<div class="formula-box text-sm">${item.eq}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+      <div class="subcard space-y" style="border-color:var(--primary);">
+        <div class="font-bold text-xs" style="color:var(--primary);">👀 ลองสังเกตในห้องจำลองด้านซ้าย:</div>
+        <ul style="margin:4px 0 0;padding-left:18px;" class="text-sm space-y">
+          ${ch.tryList.map(t => `<li>${t}</li>`).join('')}
+        </ul>
+      </div>
+      <div class="subcard" style="border-color:var(--warning);">
+        <strong style="color:var(--warning);">⚠️ จุดที่คนมักเข้าใจผิด:</strong>
+        <span class="text-sm"> ${ch.pitfall}</span>
+      </div>
+    `;
+  } else if (state.theoryTab === 'deep') {
+    const related = (ch.relatedIds || []).map(id => chapters.find(x => x.id === id)).filter(Boolean);
+    body.innerHTML = `
+      <div class="text-xs font-bold muted">📐 ที่มาและการพิสูจน์สูตรทีละขั้น:</div>
+      <div class="space-y">
+        ${(ch.derivation || []).map(d => `
+          <div class="theory-block">
+            <div class="step-badge">${d.step}</div>
+            <div class="text-sm">${d.detail}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="subcard" style="border-color:var(--purple);">
+        <div class="font-bold text-xs" style="color:var(--purple);">📌 ขอบเขตและเงื่อนไขการใช้งาน:</div>
+        <div class="text-sm mt-1">${ch.conditions || ''}</div>
+      </div>
+      ${related.length ? `
+        <div class="subcard space-y">
+          <div class="font-bold text-xs muted">🔗 เชื่อมโยงกับบทเรียนอื่น (Concept Map):</div>
+          <div class="row">
+            ${related.map(r => `<button class="btn btn-xs" onclick="openLab('${r.id}')">${r.icon} ${r.title}</button>`).join('')}
+          </div>
+        </div>
+      ` : ''}
+    `;
+  } else if (state.theoryTab === 'real') {
+    body.innerHTML = `
+      <div class="text-xs font-bold muted">🌍 ฟิสิกส์บทนี้ในชีวิตจริงและเทคโนโลยี:</div>
+      <div class="space-y">
+        ${(ch.realWorld || []).map(rw => `
+          <div class="real-card">
+            <span style="font-size:26px;line-height:1;">${rw.icon}</span>
+            <div>
+              <div class="font-bold text-sm" style="color:var(--primary);">${rw.title}</div>
+              <div class="text-sm mt-1">${rw.detail}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } else {
+    body.innerHTML = `
+      <div class="text-xs font-bold muted">📖 คำศัพท์สำคัญประจำบท:</div>
+      <div class="space-y">
+        ${(ch.terms || []).map(tm => `
+          <div class="theory-block">
+            <div class="font-bold text-sm" style="color:var(--coin);">${tm.word}</div>
+            <div class="text-sm mt-1">${tm.def}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="subcard space-y">
+        <div class="between">
+          <span class="font-bold text-xs muted">📐 สูตรสำคัญประจำบท:</span>
+          <button class="btn btn-xs" onclick="switchTab('library')">📚 เปิดพจนานุกรมทั้งหมด</button>
+        </div>
+        ${ch.formulas.map(f => `
+          <div class="between text-sm" style="border-top:1px dashed var(--border);padding-top:6px;">
+            <span class="muted">${f.label}</span>
+            <span class="formula-box">${f.eq}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
 }
 
-function renderReadout(def) {
+function renderReadout(ch, def) {
   const el = document.getElementById('sim-readout');
   const items = def.readout(simState, simParams);
   el.innerHTML = items.map(([label, val]) => `
@@ -382,23 +498,27 @@ function renderReadout(def) {
       <div class="font-bold tabular">${val}</div>
     </div>
   `).join('');
+
+  const lf = document.getElementById('live-formula-text');
+  if (lf && ch.liveFormula) lf.textContent = ch.liveFormula(simState, simParams);
 }
 
 // ==================== ANIMATION LOOP ====================
 function tick(now) {
-  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  const rawDt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
 
   if (state.tab === 'lab') {
+    const ch = chapters.find(c => c.id === state.activeChapterId);
     const def = SIM.defs[state.activeChapterId];
     const canvas = document.getElementById('sim-canvas');
-    if (def && canvas) {
-      def.step(simState, simParams, state.playing ? dt : 0);
+    if (ch && def && canvas) {
+      def.step(simState, simParams, state.playing ? rawDt * state.speed : 0);
       const g = SIM.G(canvas.getContext('2d'), canvas.width, canvas.height);
       def.draw(g, simState, simParams);
       evaluateChallenges();
       if (now - lastReadoutMs > 90) {
-        renderReadout(def);
+        renderReadout(ch, def);
         lastReadoutMs = now;
       }
     }
@@ -406,7 +526,79 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
-// ==================== FORMULA REFERENCE & UNIT CONVERTER ====================
+// ==================== GLOBAL KNOWLEDGE LIBRARY ====================
+function renderGlobalSearch() {
+  const q = document.getElementById('global-search-input').value.trim().toLowerCase();
+  const out = document.getElementById('global-search-results');
+  if (!q) {
+    out.innerHTML = '';
+    return;
+  }
+
+  const hits = [];
+  chapters.forEach(ch => {
+    const addHit = (ttab, badge, snippet) => {
+      if (hits.length < 12) hits.push({ ch, ttab, badge, snippet });
+    };
+    if ((ch.title + ch.subtitle + ch.summary).toLowerCase().includes(q)) {
+      addHit('quick', '📌 บทเรียน', ch.summary.slice(0, 110) + '...');
+    }
+    (ch.derivation || []).forEach(d => {
+      if ((d.step + d.detail).toLowerCase().includes(q)) addHit('deep', '🧠 พิสูจน์สูตร', `${d.step}: ${d.detail.slice(0, 95)}...`);
+    });
+    (ch.realWorld || []).forEach(rw => {
+      if ((rw.title + rw.detail).toLowerCase().includes(q)) addHit('real', '🌍 ชีวิตจริง', `${rw.title} — ${rw.detail.slice(0, 90)}...`);
+    });
+    (ch.terms || []).forEach(tm => {
+      if ((tm.word + tm.def).toLowerCase().includes(q)) addHit('terms', '📖 คำศัพท์', `${tm.word}: ${tm.def}`);
+    });
+    (ch.formulas || []).forEach(f => {
+      if ((f.eq + f.label).toLowerCase().includes(q)) addHit('terms', '📐 สูตร', `${f.eq} (${f.label})`);
+    });
+  });
+
+  if (hits.length === 0) {
+    out.innerHTML = `<div class="text-sm muted">ไม่พบคำว่า "${q}" ในคลังความรู้</div>`;
+    return;
+  }
+
+  out.innerHTML = hits.map(h => `
+    <button class="search-hit" onclick="openLab('${h.ch.id}', '${h.ttab}')">
+      <div class="between">
+        <span class="font-bold text-sm">${h.ch.icon} ${h.ch.title}</span>
+        <span class="pill">${h.badge}</span>
+      </div>
+      <div class="text-xs muted mt-1">${h.snippet}</div>
+    </button>
+  `).join('');
+}
+
+function renderGlossary() {
+  const q = document.getElementById('glossary-filter').value.trim().toLowerCase();
+  const filtered = glossary.filter(g => !q || (g.word + g.def + g.chapterTitle).toLowerCase().includes(q));
+  document.getElementById('glossary-count').textContent = filtered.length;
+  document.getElementById('glossary-grid').innerHTML = filtered.map(g => `
+    <div class="subcard space-y">
+      <div class="between">
+        <span class="font-bold text-sm" style="color:var(--coin);">${g.word}</span>
+        <span class="pill">${g.grade}</span>
+      </div>
+      <div class="text-xs">${g.def}</div>
+      <button class="btn btn-xs w-full" onclick="openLab('${g.chapterId}', 'terms')">${g.icon} เปิดบท ${g.chapterTitle}</button>
+    </div>
+  `).join('');
+}
+
+function renderReferenceTables() {
+  document.getElementById('constants-tbody').innerHTML = constants.map(c =>
+    `<tr><td class="formula-box">${c.sym}</td><td>${c.name}</td><td class="tabular font-bold">${c.val}</td></tr>`
+  ).join('');
+  document.getElementById('prefixes-tbody').innerHTML = prefixes.map(p =>
+    `<tr><td class="formula-box">${p.sym}</td><td>${p.name}</td><td class="tabular font-bold">${p.pow}</td></tr>`
+  ).join('');
+}
+
+// ==================== FORMULA & CONVERTER VIEW ====================
 function renderAllFormulas() {
   const q = document.getElementById('formula-search').value.trim().toLowerCase();
   const list = chapters.filter(ch => {
@@ -435,7 +627,7 @@ function renderAllFormulas() {
           </div>
         `).join('')}
       </div>
-      <button onclick="openLab('${ch.id}')" class="btn btn-sm w-full">🔬 ทดลองในแล็บ</button>
+      <button onclick="openLab('${ch.id}')" class="btn btn-xs w-full">🔬 เปิดแล็บจำลอง</button>
     </div>
   `).join('');
 }
@@ -461,6 +653,15 @@ function updateConverter() {
 // ==================== EVENT WIRING ====================
 document.querySelectorAll('[data-tab]').forEach(btn => {
   btn.addEventListener('click', () => { SFX.click(); switchTab(btn.dataset.tab); });
+});
+
+document.querySelectorAll('#theory-subtabs [data-ttab]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    SFX.click();
+    state.theoryTab = btn.dataset.ttab;
+    const ch = chapters.find(c => c.id === state.activeChapterId);
+    if (ch) renderTheoryPanel(ch);
+  });
 });
 
 document.querySelectorAll('.grade-pill').forEach(p => {
@@ -497,7 +698,23 @@ document.getElementById('btn-next-ch').addEventListener('click', () => {
 
 document.getElementById('btn-sim-play').addEventListener('click', () => {
   state.playing = !state.playing;
-  document.getElementById('btn-sim-play').textContent = state.playing ? '⏸ หยุดชั่วคราว' : '▶ เล่นต่อ';
+  document.getElementById('btn-sim-play').textContent = state.playing ? '⏸ หยุด' : '▶ เล่น';
+  SFX.click();
+});
+
+document.getElementById('btn-sim-step').addEventListener('click', () => {
+  const def = SIM.defs[state.activeChapterId];
+  const ch = chapters.find(c => c.id === state.activeChapterId);
+  if (!def || !ch) return;
+  state.playing = false;
+  document.getElementById('btn-sim-play').textContent = '▶ เล่น';
+  def.step(simState, simParams, 0.05 * state.speed);
+  renderReadout(ch, def);
+  SFX.click();
+});
+
+document.getElementById('sim-speed').addEventListener('change', e => {
+  state.speed = parseFloat(e.target.value);
   SFX.click();
 });
 
@@ -508,6 +725,17 @@ document.getElementById('btn-sim-reset').addEventListener('click', () => {
     def.step(simState, simParams, 0);
     SFX.click();
   }
+});
+
+document.getElementById('btn-sim-snap').addEventListener('click', () => {
+  const canvas = document.getElementById('sim-canvas');
+  if (!canvas) return;
+  const link = document.createElement('a');
+  link.download = `god-of-knowledge-${state.activeChapterId}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+  SFX.pop();
+  showToast('📸 บันทึกภาพการทดลองเรียบร้อย!');
 });
 
 document.getElementById('btn-mark-read').addEventListener('click', () => {
@@ -525,10 +753,13 @@ document.getElementById('btn-mark-read').addEventListener('click', () => {
 
 document.getElementById('btn-reset-save').addEventListener('click', () => {
   if (!confirm('ต้องการรีเซ็ตความคืบหน้าและเหรียญตราทั้งหมดหรือไม่?')) return;
-  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(STORAGE_KEY_V3);
+  localStorage.removeItem(STORAGE_KEY_V2);
   location.reload();
 });
 
+document.getElementById('global-search-input').addEventListener('input', renderGlobalSearch);
+document.getElementById('glossary-filter').addEventListener('input', renderGlossary);
 document.getElementById('formula-search').addEventListener('input', renderAllFormulas);
 document.getElementById('conv-type').addEventListener('change', updateConverter);
 document.getElementById('conv-val').addEventListener('input', updateConverter);
@@ -538,6 +769,8 @@ applyTheme();
 updateHUD();
 renderHub();
 renderBadges();
+renderReferenceTables();
+renderGlossary();
 updateConverter();
 renderAllFormulas();
 switchTab('hub');

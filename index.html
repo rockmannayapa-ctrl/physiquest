@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
-  <link rel="stylesheet" href="styles.css?v=5.0" />
+  <link rel="stylesheet" href="styles.css?v=6.0" />
 </head>
 <body>
   <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
@@ -24,7 +24,7 @@
           <div>
             <div class="row">
               <span class="font-bold text-lg px-font">God of Knowledge</span>
-              <span class="pill pill-gold">v5.0</span>
+              <span class="pill pill-gold">v6.0</span>
               <span class="pill rank-pill" id="hud-rank">🧪 นักเรียนห้องแล็บ</span>
             </div>
             <div class="text-xs muted">ตำราฟิสิกส์ ม.ปลาย (อิงโครง สสวท. 6 เล่ม) · 18 ห้องจำลองโต้ตอบ · คลังความรู้ & ศัพท์</div>
@@ -62,7 +62,7 @@
         <div class="space-y">
           <div class="row">
             <span class="pill pill-gold">⚡ GOD OF KNOWLEDGE</span>
-            <span class="pill pill-success">ตำรา 6 เล่ม · 18 ห้องทดลอง · ลากเล่นบนจอได้</span>
+            <span class="pill pill-success">ตำราเต็ม 18/18 บท · 5 มินิเกม · ลากเล่นบนจอได้ · ออฟไลน์ได้</span>
           </div>
           <div class="font-bold text-xl">เปิดเป็นตำราอ่านละเอียดก็ได้ — กดเข้าแล็บลากทดลองจริงก็สนุก!</div>
           <div class="text-sm muted" id="hub-progress-line">สำรวจแล้ว 1/18 บท · อ่านเข้าใจ 0/18 บท · ผ่านภารกิจ 0/54 ข้อ</div>
@@ -112,9 +112,21 @@
     </section>
 
     <!-- ===================== VIEW 1.5: PLAYABLE MINI-GAMES & ACTIVITIES ===================== -->
-    <section id="panel-games" class="hidden space-y-lg pop-in">
+    <section id="panel-games" class="hidden space-y pop-in">
+      <!-- 5-Game Switcher Bar -->
+      <div class="card between">
+        <div class="font-bold text-lg">🎮 ศูนย์มินิเกมฟิสิกส์ (5 กิจกรรม)</div>
+        <div class="row" id="game-subtabs">
+          <button data-gtab="cannon" class="btn btn-xs btn-primary">🎯 ยิงปืนใหญ่</button>
+          <button data-gtab="circuit" class="btn btn-xs">⚡ Circuit Master</button>
+          <button data-gtab="speed" class="btn btn-xs">⏱️ Speed Match 60s</button>
+          <button data-gtab="formula" class="btn btn-xs">🧩 ประกอบสูตร</button>
+          <button data-gtab="paradox" class="btn btn-xs">🔮 ทายปริศนา</button>
+        </div>
+      </div>
+
       <!-- Game 1: Cannon Target Rush -->
-      <div class="card space-y">
+      <div id="gpanel-cannon" class="card space-y">
         <div class="between">
           <div>
             <div class="row">
@@ -158,26 +170,93 @@
         </div>
       </div>
 
-      <!-- Game 2 & 3 Side-by-side -->
-      <div class="grid-2">
-        <!-- Formula & Origin Builder -->
-        <div class="card space-y">
-          <div class="between">
-            <span class="font-bold text-lg">🧩 เกมประกอบสูตร & ดูที่มา</span>
-            <span class="pill pill-warning" id="fg-streak">สตรีค: 0 🔥</span>
+      <!-- Game 2: Circuit Master -->
+      <div id="gpanel-circuit" class="card space-y hidden">
+        <div class="between">
+          <div>
+            <div class="row">
+              <span class="pill pill-primary">⚡ LAB PUZZLE</span>
+              <span class="font-bold text-lg">Circuit Master — ต่อวงจรให้ตรงสเปก!</span>
+            </div>
+            <div class="text-sm font-bold mt-1" style="color:var(--coin);" id="cm-mission">โจทย์ที่ 1</div>
           </div>
-          <div class="text-sm font-bold" id="fg-prompt">กำลังโหลด...</div>
-          <div id="fg-slots" class="subcard row" style="min-height:46px;"></div>
-          <div id="fg-pool" class="row"></div>
-          <div id="fg-feedback" class="subcard hidden"></div>
+          <div class="row">
+            <span class="stat-chip tabular">แต้ม: <span id="cm-score">0</span></span>
+            <span class="stat-chip tabular" style="color:var(--coin);">🏆 สูงสุด: <span id="cm-hi">0</span></span>
+            <span class="pill pill-warning" id="cm-streak">สตรีค 0 🔥</span>
+          </div>
         </div>
 
-        <!-- Predict-Then-Test Paradox Lab -->
-        <div class="card space-y">
-          <div class="font-bold text-lg">🔮 ปริศนาทายผลก่อนทดลอง (Predict & Test)</div>
-          <div class="text-xs muted">ลองทายสัญชาตญาณฟิสิกส์ของคุณ แล้วกดไปพิสูจน์ในห้องจำลองจริง!</div>
-          <div id="paradox-body" class="space-y"></div>
+        <div class="sim-frame">
+          <canvas id="game-circuit-canvas" class="sim-canvas" width="720" height="270" style="aspect-ratio:720/270;"></canvas>
         </div>
+
+        <div class="between">
+          <span class="formula-box text-sm tabular" id="cm-readout">Rรวม = 8.00 Ω · I = 1.50 A · P = 18.0 W</span>
+          <div class="row">
+            <button id="btn-cm-check" class="btn btn-primary">⚡ ปล่อยไฟตรวจสอบ!</button>
+            <button id="btn-cm-skip" class="btn btn-sm">ข้ามโจทย์ →</button>
+          </div>
+        </div>
+        <div class="text-sm font-bold" id="cm-msg"></div>
+
+        <div class="grid-4 subcard">
+          <label class="space-y">
+            <div class="text-xs font-bold">รูปแบบวงจร</div>
+            <select id="cm-mode" class="select">
+              <option value="0">อนุกรม (Series)</option>
+              <option value="1">ขนาน (Parallel)</option>
+            </select>
+          </label>
+          <label class="space-y">
+            <div class="between text-xs"><span>แบตเตอรี่ V</span><strong id="cm-v-lbl">12 V</strong></div>
+            <input id="cm-v" type="range" min="4" max="24" step="2" value="12" />
+          </label>
+          <label class="space-y">
+            <div class="between text-xs"><span>R₁</span><strong id="cm-r1-lbl">4 Ω</strong></div>
+            <input id="cm-r1" type="range" min="1" max="12" step="1" value="4" />
+          </label>
+          <label class="space-y">
+            <div class="between text-xs"><span>R₂</span><strong id="cm-r2-lbl">4 Ω</strong></div>
+            <input id="cm-r2" type="range" min="1" max="12" step="1" value="4" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Game 3: 60s Physics Speed Match -->
+      <div id="gpanel-speed" class="card space-y hidden">
+        <div class="between">
+          <div class="row">
+            <span class="pill pill-purple">⏱️ SPEED RUN</span>
+            <span class="font-bold text-lg">Physics Speed Match (แข่งเวลา 60 วินาที)</span>
+          </div>
+          <div class="row">
+            <span class="stat-chip tabular" style="color:var(--error);">⏱️ <span id="sm-time">60 s</span></span>
+            <span class="stat-chip tabular">แต้ม: <span id="sm-score">0</span></span>
+            <span class="stat-chip tabular" style="color:var(--coin);">🏆 <span id="sm-hi">0</span></span>
+            <span class="pill pill-warning" id="sm-combo">x1</span>
+          </div>
+        </div>
+        <div id="sm-body"></div>
+      </div>
+
+      <!-- Game 4: Formula & Origin Builder -->
+      <div id="gpanel-formula" class="card space-y hidden">
+        <div class="between">
+          <span class="font-bold text-lg">🧩 เกมประกอบสูตร & ดูที่มา (14 สูตรสำคัญ)</span>
+          <span class="pill pill-warning" id="fg-streak">สตรีค: 0 🔥</span>
+        </div>
+        <div class="text-sm font-bold" id="fg-prompt">กำลังโหลด...</div>
+        <div id="fg-slots" class="subcard row" style="min-height:46px;"></div>
+        <div id="fg-pool" class="row"></div>
+        <div id="fg-feedback" class="subcard hidden"></div>
+      </div>
+
+      <!-- Game 5: Predict-Then-Test Paradox Lab -->
+      <div id="gpanel-paradox" class="card space-y hidden">
+        <div class="font-bold text-lg">🔮 ปริศนาทายผลก่อนทดลอง (Predict & Test)</div>
+        <div class="text-xs muted">ลองทายสัญชาตญาณฟิสิกส์ของคุณ แล้วกดไปพิสูจน์ในห้องจำลองจริง!</div>
+        <div id="paradox-body" class="space-y"></div>
       </div>
     </section>
 
@@ -407,18 +486,20 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-  <script src="data/m4.js?v=5.0"></script>
-  <script src="data/m5.js?v=5.0"></script>
-  <script src="data/m6.js?v=5.0"></script>
-  <script src="data/knowledge.js?v=5.0"></script>
-  <script src="data/textbook.js?v=5.0"></script>
-  <script src="data/textbook_ext.js?v=5.0"></script>
-  <script src="sims/engine.js?v=5.0"></script>
-  <script src="sims/mechanics.js?v=5.0"></script>
-  <script src="sims/waves.js?v=5.0"></script>
-  <script src="sims/electricity.js?v=5.0"></script>
-  <script src="sims/modern.js?v=5.0"></script>
-  <script src="games.js?v=5.0"></script>
-  <script src="app.js?v=5.0"></script>
+  <script src="data/m4.js?v=6.0"></script>
+  <script src="data/m5.js?v=6.0"></script>
+  <script src="data/m6.js?v=6.0"></script>
+  <script src="data/knowledge.js?v=6.0"></script>
+  <script src="data/textbook.js?v=6.0"></script>
+  <script src="data/textbook_ext.js?v=6.0"></script>
+  <script src="data/textbook_m56.js?v=6.0"></script>
+  <script src="sims/engine.js?v=6.0"></script>
+  <script src="sims/mechanics.js?v=6.0"></script>
+  <script src="sims/waves.js?v=6.0"></script>
+  <script src="sims/electricity.js?v=6.0"></script>
+  <script src="sims/modern.js?v=6.0"></script>
+  <script src="games.js?v=6.0"></script>
+  <script src="games_extra.js?v=6.0"></script>
+  <script src="app.js?v=6.0"></script>
 </body>
 </html>

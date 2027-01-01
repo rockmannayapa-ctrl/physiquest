@@ -22,6 +22,7 @@ const saved = loadSaved();
 
 const state = {
   tab: 'hub',
+  gameTab: 'cannon',
   theoryTab: 'quick',
   theme: saved.theme || 'dark',
   soundOn: saved.soundOn !== false,
@@ -835,9 +836,13 @@ function tick(now) {
   lastFrame = now;
   stepConfetti(rawDt);
 
-  if (state.tab === 'games' && window.GOK_GAMES) {
-    window.GOK_GAMES.stepCannon(rawDt);
-    window.GOK_GAMES.drawCannon(document.getElementById('game-cannon-canvas'));
+  if (state.tab === 'games') {
+    if (state.gameTab === 'cannon' && window.GOK_GAMES) {
+      window.GOK_GAMES.stepCannon(rawDt);
+      window.GOK_GAMES.drawCannon(document.getElementById('game-cannon-canvas'));
+    } else if (state.gameTab === 'circuit' && window.GOK_GAMES_EXTRA) {
+      window.GOK_GAMES_EXTRA.stepAndDrawCM(rawDt, document.getElementById('game-circuit-canvas'));
+    }
   }
 
   if (state.tab === 'lab') {
@@ -972,6 +977,14 @@ function updateConverter() {
 
 // ==================== EVENT WIRING ====================
 document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => { SFX.click(); switchTab(btn.dataset.tab); }));
+document.querySelectorAll('#game-subtabs [data-gtab]').forEach(btn => btn.addEventListener('click', () => {
+  SFX.click();
+  state.gameTab = btn.dataset.gtab;
+  ['cannon', 'circuit', 'speed', 'formula', 'paradox'].forEach(g => {
+    document.getElementById(`gpanel-${g}`)?.classList.toggle('hidden', g !== state.gameTab);
+  });
+  document.querySelectorAll('#game-subtabs [data-gtab]').forEach(b => b.classList.toggle('btn-primary', b.dataset.gtab === state.gameTab));
+}));
 document.querySelectorAll('#theory-subtabs [data-ttab]').forEach(btn => btn.addEventListener('click', () => {
   SFX.click();
   state.theoryTab = btn.dataset.ttab;
@@ -1110,5 +1123,9 @@ renderGlossary();
 updateConverter();
 renderAllFormulas();
 if (window.GOK_GAMES) window.GOK_GAMES.initGames();
+if (window.GOK_GAMES_EXTRA) window.GOK_GAMES_EXTRA.initExtraGames();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 switchTab('hub');
 requestAnimationFrame(tick);

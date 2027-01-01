@@ -130,7 +130,14 @@
       g.panel(20, 300, 330, 84);
       g.text(s.inf ? 'วัตถุอยู่ที่ F → ไม่เกิดภาพ (ภาพที่อนันต์)' : `s′ = ${s.si.toFixed(1)} cm · m = ${s.m.toFixed(2)}`, 35, 328, g.C.fg, 14);
       g.text('1/f = 1/s + 1/s′ · m = −s′/s', 35, 356, g.C.muted, 12);
-      g.text('เหลือง: ขนานแกน→ผ่าน F · แดง: ผ่านจุดกลางเลนส์', 35, 376, g.C.muted, 11);
+      g.text('✋ ลากลูกศรสีเขียว (วัตถุ) เข้า–ออกหน้าเลนส์ได้!', 35, 376, g.C.success, 11);
+    },
+    drag(mx, my, s, p) {
+      if (mx < 350) {
+        p.s = Math.max(3, Math.min(50, Math.round((360 - mx) / 6.5)));
+        return ['s'];
+      }
+      return [];
     },
     readout: s => [
       ['ระยะภาพ s′', s.inf ? '∞' : s.si.toFixed(1) + ' cm'],

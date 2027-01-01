@@ -4,14 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#38bdf8" />
-  <title>God of Knowledge — คลังความรู้ & ห้องทดลองฟิสิกส์ ม.ปลาย</title>
+  <title>God of Knowledge — ตำราเรียน & ห้องทดลองฟิสิกส์ ม.ปลาย</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3.0" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="styles.css?v=4.0" />
 </head>
 <body>
+  <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
+
   <div class="container">
     <!-- TOP HUD -->
     <header class="card">
@@ -21,9 +24,10 @@
           <div>
             <div class="row">
               <span class="font-bold text-lg px-font">God of Knowledge</span>
-              <span class="pill pill-gold">v3.0</span>
+              <span class="pill pill-gold">v4.0</span>
+              <span class="pill rank-pill" id="hud-rank">🧪 นักเรียนห้องแล็บ</span>
             </div>
-            <div class="text-xs muted">คลังความรู้ฟิสิกส์ ม.ปลาย (ม.4–ม.6) · 18 ห้องจำลองโต้ตอบ · พิสูจน์สูตร & ศัพท์ครบชุด</div>
+            <div class="text-xs muted">ตำราฟิสิกส์ ม.ปลาย (อิงโครง สสวท. 6 เล่ม) · 18 ห้องจำลองโต้ตอบ · คลังความรู้ & ศัพท์</div>
           </div>
         </div>
 
@@ -33,8 +37,9 @@
             <div class="xp-track"><div id="hud-xp-bar" class="xp-fill" style="width:0%"></div></div>
             <span class="muted tabular" id="hud-xp-text">0/100</span>
           </div>
+          <div class="stat-chip tabular" title="สตรีคภารกิจรายวัน">🔥 <span id="hud-streak">0</span></div>
           <div class="stat-chip tabular" title="ภารกิจจำลองที่ผ่าน">🧪 <span id="hud-chal">0/54</span></div>
-          <div class="stat-chip tabular" title="บททฤษฎีที่อ่านเข้าใจ">📘 <span id="hud-read">0/18</span></div>
+          <div class="stat-chip tabular" title="บทที่อ่านเข้าใจ">📖 <span id="hud-read">0/18</span></div>
           <button id="btn-sound" class="btn btn-sm">🔊 เสียง</button>
           <button id="btn-theme" class="btn btn-sm">☀️ สว่าง</button>
         </div>
@@ -42,27 +47,44 @@
 
       <nav class="nav-tabs desktop-nav">
         <button data-tab="hub" class="btn btn-sm">🗺️ แผนที่ 18 บท</button>
-        <button data-tab="lab" class="btn btn-sm">🔬 ห้องแล็บ & ทฤษฎี</button>
+        <button data-tab="textbook" class="btn btn-sm">📖 โหมดตำราเรียน</button>
+        <button data-tab="lab" class="btn btn-sm">🔬 ห้องแล็บจำลอง</button>
         <button data-tab="library" class="btn btn-sm">📚 คลังความรู้ & ศัพท์</button>
         <button data-tab="formulas" class="btn btn-sm">📐 สูตร & แปลงหน่วย</button>
       </nav>
     </header>
 
-    <!-- ===================== VIEW 1: LAB HUB (18 CHAPTERS) ===================== -->
+    <!-- ===================== VIEW 1: LAB HUB ===================== -->
     <section id="panel-hub" class="space-y-lg pop-in">
+      <!-- Hero Banner -->
       <div class="card card-hero between">
         <div class="space-y">
           <div class="row">
             <span class="pill pill-gold">⚡ GOD OF KNOWLEDGE</span>
-            <span class="pill pill-success">18 ห้องจำลอง · 54 ตัวอย่างชีวิตจริง · 54 คำศัพท์</span>
+            <span class="pill pill-success">ตำรา 6 เล่ม · 18 ห้องทดลอง · ลากเล่นบนจอได้</span>
           </div>
-          <div class="font-bold text-xl">เรียนรู้ฟิสิกส์ลึกถึงแก่น จากการทดลองจริงและคลังความรู้ 4 ระดับ</div>
-          <div class="text-sm muted" id="hub-progress-line">สำรวจแล้ว 1/18 บท · ผ่านภารกิจ 0/54 ข้อ</div>
+          <div class="font-bold text-xl">เปิดเป็นตำราอ่านละเอียดก็ได้ — กดเข้าแล็บลากทดลองจริงก็สนุก!</div>
+          <div class="text-sm muted" id="hub-progress-line">สำรวจแล้ว 1/18 บท · อ่านเข้าใจ 0/18 บท · ผ่านภารกิจ 0/54 ข้อ</div>
         </div>
         <div class="row">
-          <button id="btn-enter-last" class="btn btn-primary">🔬 เปิดห้องแล็บล่าสุด</button>
-          <button onclick="switchTab('library')" class="btn">🔍 ค้นหาคลังความรู้</button>
+          <button onclick="openTextbook('vectors')" class="btn btn-primary">📖 เปิดตำราเรียน</button>
+          <button id="btn-enter-last" class="btn btn-success">🔬 เข้าห้องแล็บล่าสุด</button>
+          <button onclick="switchTab('library')" class="btn">🔍 ค้นหาความรู้</button>
         </div>
+      </div>
+
+      <!-- Daily Lab Quest Banner -->
+      <div id="daily-quest-card" class="card daily-card between">
+        <div class="space-y">
+          <div class="row">
+            <span class="pill pill-gold">🔥 ภารกิจประจำวัน (+50 XP โบนัส)</span>
+            <span class="text-xs muted" id="daily-date-label">วันนี้</span>
+            <span class="pill pill-success hidden" id="daily-done-pill">สำเร็จแล้ววันนี้! ✅</span>
+          </div>
+          <div class="font-bold" id="daily-quest-title">กำลังโหลดภารกิจประจำวัน...</div>
+          <div class="text-xs muted" id="daily-quest-desc">ทำภารกิจจำลองนี้ให้สำเร็จเพื่อสะสม Streak ต่อเนื่อง</div>
+        </div>
+        <button id="btn-go-daily" class="btn btn-primary">🚀 ไปทำภารกิจวันนี้</button>
       </div>
 
       <!-- Grade Filters -->
@@ -88,16 +110,71 @@
       </div>
     </section>
 
-    <!-- ===================== VIEW 2: INTERACTIVE LAB + 4-LAYER THEORY ===================== -->
+    <!-- ===================== VIEW 2: TEXTBOOK READER MODE ===================== -->
+    <section id="panel-textbook" class="hidden space-y pop-in">
+      <div class="grid-textbook">
+        <!-- Left Sidebar: 6 Volumes Table of Contents -->
+        <aside class="card tb-sidebar space-y">
+          <div class="between">
+            <span class="font-bold">📖 สารบัญตำรา 6 เล่ม</span>
+            <span class="pill pill-gold">สสวท.</span>
+          </div>
+          <div class="text-xs muted">โครงสารบัญอิง สสวท. 6 เล่ม · บทที่มีป้าย "ฉบับเต็ม" มีตัวอย่างคำนวณและสมการ KaTeX เต็มบท</div>
+          <div id="tb-toc-list"></div>
+        </aside>
+
+        <!-- Right Main Textbook Page -->
+        <article class="card space-y">
+          <div class="between" style="border-bottom:2px solid var(--border);padding-bottom:12px;">
+            <div class="space-y">
+              <div class="row">
+                <span id="tb-vol-pill" class="pill pill-primary">ม.4 เล่ม 1</span>
+                <span id="tb-edition-pill" class="pill pill-gold">📖 ฉบับเต็ม</span>
+              </div>
+              <h1 id="tb-title" class="text-xl font-bold" style="margin:0;">ชื่อบทตำรา</h1>
+            </div>
+            <div class="row">
+              <button id="btn-tb-font-down" class="btn btn-xs" title="ลดขนาดตัวอักษร">A−</button>
+              <button id="btn-tb-font-up" class="btn btn-xs" title="เพิ่มขนาดตัวอักษร">A+</button>
+              <button id="btn-tb-bookmark" class="btn btn-xs">🔖 คั่นหน้า</button>
+              <button id="btn-tb-open-lab" class="btn btn-sm btn-success">🔬 เปิดแล็บบทนี้</button>
+            </div>
+          </div>
+
+          <!-- Section quick jump pills -->
+          <div id="tb-section-pills" class="row"></div>
+
+          <!-- Textbook Content -->
+          <div id="tb-article-body" class="tb-article"></div>
+
+          <!-- Mark Read + Personal Study Notes -->
+          <div class="subcard space-y" style="margin-top:20px;">
+            <div class="between">
+              <span class="font-bold">📝 สมุดโน้ตส่วนตัวประจำบท (บันทึกอัตโนมัติในเครื่อง)</span>
+              <button id="btn-tb-mark-read" class="btn btn-sm btn-primary">✓ อ่านจบบทนี้แล้ว (+20 XP)</button>
+            </div>
+            <textarea id="tb-note-input" class="note-area" placeholder="จดสรุปสูตร หลักจำ หรือสิ่งที่ยังไม่เข้าใจของบทนี้ไว้ทบทวนก่อนสอบ..."></textarea>
+          </div>
+
+          <!-- Attribution Footer -->
+          <div class="text-xs muted" style="border-top:1px dashed var(--border);padding-top:10px;">
+            แหล่งอ้างอิงแนวคิด: โครงสารบัญอิงหลักสูตรแกนกลาง สสวท. (ฉบับปรับปรุง พ.ศ. 2560) และเรียบเรียงคำอธิบายเชิงลึกแนวทางตำราเปิด OpenStax Physics (CC BY 4.0)
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW 3: INTERACTIVE LAB ===================== -->
     <section id="panel-lab" class="hidden space-y pop-in">
-      <!-- Top Chapter Bar -->
       <div class="card between">
         <div class="row">
           <button id="btn-back-hub" class="btn btn-sm">← แผนที่</button>
           <span id="lab-grade-pill" class="pill pill-primary">ม.4</span>
           <span id="lab-title" class="font-bold text-lg">ชื่อบท</span>
+          <span id="lab-drag-pill" class="pill pill-success hidden">✋ ลากบนจอได้!</span>
         </div>
         <div class="row">
+          <button id="btn-lab-to-tb" class="btn btn-sm">📖 อ่านตำราบทนี้</button>
           <button id="btn-prev-ch" class="btn btn-sm">◀ บทก่อน</button>
           <button id="btn-next-ch" class="btn btn-sm">บทถัดไป ▶</button>
         </div>
@@ -106,7 +183,7 @@
       <div id="lab-chapter-strip" class="nowrap-scroll"></div>
 
       <div class="grid-lab">
-        <!-- LEFT: SIMULATION SANDBOX + SPEED + PRESETS + CHALLENGES -->
+        <!-- LEFT: SANDBOX + SPEED + GHOST + PRESETS + CHALLENGES -->
         <div class="space-y">
           <div class="card space-y">
             <div class="between">
@@ -123,6 +200,8 @@
                   <option value="1" selected>1× ปกติ</option>
                   <option value="2">2× เร็ว</option>
                 </select>
+                <button id="btn-sim-ghost" class="btn btn-xs hidden" title="เก็บเส้นทางรอบนี้ไว้เทียบกับรอบต่อไป">👻 เก็บเส้นเทียบ</button>
+                <button id="btn-sim-clear-ghost" class="btn btn-xs hidden" title="ล้างเส้นเทียบ">🧹</button>
                 <button id="btn-sim-reset" class="btn btn-xs">🔄 รีเซ็ต</button>
                 <button id="btn-sim-snap" class="btn btn-xs" title="ดาวน์โหลดภาพ PNG">📸</button>
               </div>
@@ -132,16 +211,13 @@
               <canvas id="sim-canvas" class="sim-canvas" width="720" height="400"></canvas>
             </div>
 
-            <!-- Live Substituted Formula -->
             <div class="live-formula-bar">
               <span class="text-xs font-bold muted">⚡ สูตรคำนวณสด:</span>
               <span id="live-formula-text" class="formula-box text-sm tabular"></span>
             </div>
 
-            <!-- Live Readouts -->
             <div id="sim-readout" class="grid-3"></div>
 
-            <!-- Presets + Controls -->
             <div class="subcard space-y">
               <div class="between">
                 <span class="text-xs font-bold muted">🎛️ ปรับค่าตัวแปร (หรือเลือกตัวอย่างด่วน):</span>
@@ -151,7 +227,6 @@
             </div>
           </div>
 
-          <!-- 3 Mini-Challenges with Hints -->
           <div class="card space-y">
             <div class="between">
               <div class="font-bold">🎯 ภารกิจท้าทายประจำบท (ผ่านจากการทดลองจริง)</div>
@@ -161,10 +236,10 @@
           </div>
         </div>
 
-        <!-- RIGHT: 4-LAYER DEEP KNOWLEDGE PANEL -->
+        <!-- RIGHT: 4-LAYER KNOWLEDGE PANEL -->
         <div class="card space-y">
           <div class="between">
-            <span class="font-bold text-lg">📘 คลังความรู้ประจำบท</span>
+            <span class="font-bold text-lg">📘 สรุปความรู้ประจำบท</span>
             <button id="btn-mark-read" class="btn btn-sm">✓ อ่านเข้าใจแล้ว (+20 XP)</button>
           </div>
 
@@ -180,17 +255,15 @@
       </div>
     </section>
 
-    <!-- ===================== VIEW 3: GLOBAL KNOWLEDGE LIBRARY ===================== -->
+    <!-- ===================== VIEW 4: GLOBAL KNOWLEDGE LIBRARY ===================== -->
     <section id="panel-library" class="hidden space-y pop-in">
-      <!-- Global Search -->
       <div class="card card-hero space-y">
-        <div class="font-bold text-lg">🔍 ค้นหาคลังความรู้ฟิสิกส์ทั้งระบบ (Global Knowledge Search)</div>
-        <div class="text-xs muted">พิมพ์คำศัพท์ ชื่อสูตร หลักการ หรือตัวอย่างชีวิตจริง (เช่น "ถุงลม", "สเนลล์", "ครึ่งชีวิต", "โฟตอน", "เดดซี")</div>
-        <input id="global-search-input" class="input" type="text" placeholder="พิมพ์คำที่อยากค้นหาใน God of Knowledge..." />
+        <div class="font-bold text-lg">🔍 ค้นหาคลังความรู้ฟิสิกส์ทั้งระบบ (Global Search)</div>
+        <div class="text-xs muted">ค้นหาข้ามทั้งตำราเรียน 6 เล่ม, พิสูจน์สูตร, ตัวอย่างชีวิตจริง, คำศัพท์ และสูตรคำนวณ</div>
+        <input id="global-search-input" class="input" type="text" placeholder="พิมพ์คำที่อยากค้นหา เช่น เลขนัยสำคัญ, ถุงลม, สเนลล์, ครึ่งชีวิต..." />
         <div id="global-search-results" class="space-y"></div>
       </div>
 
-      <!-- Glossary -->
       <div class="card space-y">
         <div class="between">
           <div>
@@ -202,7 +275,6 @@
         <div id="glossary-grid" class="grid-3"></div>
       </div>
 
-      <!-- Physical Constants & SI Prefixes -->
       <div class="grid-2">
         <div class="card space-y" style="overflow-x:auto;">
           <div class="font-bold text-lg">⚛️ ตารางค่าคงที่ฟิสิกส์สำคัญ (SI)</div>
@@ -221,7 +293,7 @@
       </div>
     </section>
 
-    <!-- ===================== VIEW 4: FORMULA & UNIT CONVERTER ===================== -->
+    <!-- ===================== VIEW 5: FORMULA & UNIT CONVERTER ===================== -->
     <section id="panel-formulas" class="hidden space-y pop-in">
       <div class="card space-y">
         <div class="font-bold text-lg">🔄 ตัวแปลงหน่วยฟิสิกส์ SI ด่วน</div>
@@ -253,7 +325,8 @@
 
   <!-- Mobile Bottom Navigation -->
   <nav class="mobile-nav" aria-label="เมนูมือถือ">
-    <button data-tab="hub" class="mobile-nav-btn active"><span>🗺️</span><span>18 บท</span></button>
+    <button data-tab="hub" class="mobile-nav-btn active"><span>🗺️</span><span>แผนที่</span></button>
+    <button data-tab="textbook" class="mobile-nav-btn"><span>📖</span><span>ตำรา</span></button>
     <button data-tab="lab" class="mobile-nav-btn"><span>🔬</span><span>แล็บ</span></button>
     <button data-tab="library" class="mobile-nav-btn"><span>📚</span><span>ความรู้</span></button>
     <button data-tab="formulas" class="mobile-nav-btn"><span>📐</span><span>สูตร</span></button>
@@ -261,15 +334,18 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="data/m4.js?v=3.0"></script>
-  <script src="data/m5.js?v=3.0"></script>
-  <script src="data/m6.js?v=3.0"></script>
-  <script src="data/knowledge.js?v=3.0"></script>
-  <script src="sims/engine.js?v=3.0"></script>
-  <script src="sims/mechanics.js?v=3.0"></script>
-  <script src="sims/waves.js?v=3.0"></script>
-  <script src="sims/electricity.js?v=3.0"></script>
-  <script src="sims/modern.js?v=3.0"></script>
-  <script src="app.js?v=3.0"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="data/m4.js?v=4.0"></script>
+  <script src="data/m5.js?v=4.0"></script>
+  <script src="data/m6.js?v=4.0"></script>
+  <script src="data/knowledge.js?v=4.0"></script>
+  <script src="data/textbook.js?v=4.0"></script>
+  <script src="sims/engine.js?v=4.0"></script>
+  <script src="sims/mechanics.js?v=4.0"></script>
+  <script src="sims/waves.js?v=4.0"></script>
+  <script src="sims/electricity.js?v=4.0"></script>
+  <script src="sims/modern.js?v=4.0"></script>
+  <script src="app.js?v=4.0"></script>
 </body>
 </html>

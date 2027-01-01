@@ -30,12 +30,21 @@
       g.line(x2, y2, rx, ry, g.C.muted, 1.5, [6, 5]);
       g.arrow(ox, oy, x1, y1, g.C.primary, 4, 'F₁');
       g.arrow(ox, oy, x2, y2, g.C.success, 4, 'F₂');
+      g.circle(x2, y2, 11, g.C.success + '33', g.C.success, 2);
       g.arrow(ox, oy, rx, ry, g.C.coin, 5, 'R');
       g.circle(ox, oy, 7, g.C.fg);
       g.panel(470, 20, 230, 96);
       g.text(`R = ${s.R.toFixed(2)} N`, 485, 50, g.C.coin, 18);
       g.text(`ทำมุม ${s.ang.toFixed(1)}° กับ F₁`, 485, 76, g.C.fg, 13);
-      g.text('R² = F₁² + F₂² + 2F₁F₂cosθ', 485, 102, g.C.muted, 12);
+      g.text('✋ ลากปลายลูกศร F₂ ได้เลย!', 485, 102, g.C.success, 12);
+    },
+    drag(mx, my, s, p) {
+      const dx = mx - 250, dy = 290 - my;
+      const dist = Math.hypot(dx, dy) / 22;
+      const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+      p.F2 = Math.max(0, Math.min(10, Math.round(dist)));
+      p.th = Math.max(0, Math.min(180, Math.round(ang / 5) * 5));
+      return ['F2', 'th'];
     },
     readout: s => [['แรงลัพธ์ R', s.R.toFixed(2) + ' N'], ['องค์ประกอบแกน x', s.Rx.toFixed(2) + ' N'], ['องค์ประกอบแกน y', s.Ry.toFixed(2) + ' N']],
     challenges: [
@@ -95,6 +104,20 @@
       const tmax = Math.max(10, s.t);
       const vmax = Math.max(20, ...s.hist.map(h => h[1]));
       const ctx = g.ctx;
+      // Ghost curves from previous runs
+      (s.ghosts || []).forEach(gh => {
+        ctx.save();
+        ctx.strokeStyle = g.C.warning + '99';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        gh.hist.forEach(([t, v], i) => {
+          const X = bx + (t / tmax) * gw, Y = by - (v / vmax) * gh;
+          if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      });
       ctx.strokeStyle = g.C.accent;
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -104,6 +127,7 @@
       });
       ctx.stroke();
     },
+    captureGhost: s => ({ hist: s.hist.map(h => [...h]) }),
     readout: s => [['เวลา t', s.t.toFixed(2) + ' s'], ['ความเร็ว v', s.v.toFixed(2) + ' m/s'], ['ระยะทาง s', s.x.toFixed(2) + ' m']],
     challenges: [
       { t: 'เบรกให้รถหยุดตรงธงแดงที่ 50 m พอดี (คลาดได้ ±1 m)', c: s => s.done && s.v === 0 && Math.abs(s.x - 50) <= 1 },
@@ -196,7 +220,15 @@
       g.text(`Mทวน = m₁gd₁ = ${s.Ml.toFixed(0)} N·m`, 35, 48, g.C.success, 14);
       g.text(`Mตาม = m₂gd₂ = ${s.Mr.toFixed(0)} N·m`, 35, 72, g.C.warning, 14);
       const st = Math.abs(s.M) < 1e-9 ? 'สมดุล ✓' : (s.M > 0 ? 'เอียงลงขวา' : 'เอียงลงซ้าย');
-      g.text(st, 35, 100, Math.abs(s.M) < 1e-9 ? g.C.coin : g.C.muted, 15);
+      g.text(st + ' · ✋ ลากกล่องซ้าย/ขวาได้', 35, 100, Math.abs(s.M) < 1e-9 ? g.C.coin : g.C.muted, 13);
+    },
+    drag(mx, my, s, p) {
+      if (mx < 360) {
+        p.d1 = Math.max(0.5, Math.min(4, Math.round(((360 - mx) / 70) * 2) / 2));
+        return ['d1'];
+      }
+      p.d2 = Math.max(0.5, Math.min(4, Math.round(((mx - 360) / 70) * 2) / 2));
+      return ['d2'];
     },
     readout: s => [['โมเมนต์ทวนเข็ม', s.Ml.toFixed(0) + ' N·m'], ['โมเมนต์ตามเข็ม', s.Mr.toFixed(0) + ' N·m'], ['ผลต่าง ΣM', s.M.toFixed(0) + ' N·m']],
     challenges: [
@@ -352,6 +384,21 @@
       g.line(tx, gy, tx, gy - 40, g.C.fg, 2);
       g.rect(tx, gy - 40, 20, 12, g.C.error);
       g.text('เป้า 40 m', tx, gy - 48, g.C.error, 12, 'center');
+      // Ghost trajectories from previous shots
+      (s.ghosts || []).forEach(gh => {
+        g.ctx.save();
+        g.ctx.strokeStyle = g.C.purple + 'bb';
+        g.ctx.lineWidth = 2.5;
+        g.ctx.setLineDash([6, 5]);
+        g.ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const t = (gh.T * i) / 40;
+          const gx = x0 + gh.vx * t * k, gy2 = gy - (gh.vy0 * t - 5 * t * t) * k;
+          if (i) g.ctx.lineTo(gx, gy2); else g.ctx.moveTo(gx, gy2);
+        }
+        g.ctx.stroke();
+        g.ctx.restore();
+      });
       g.ctx.fillStyle = g.C.accent;
       for (let i = 0; i <= 40; i++) {
         const t = (s.t * i) / 40;
@@ -370,8 +417,15 @@
       g.panel(470, 20, 230, 96);
       g.text(`สูงสุด H = ${s.maxY.toFixed(1)} m`, 485, 50, g.C.warning, 15);
       g.text(`ระยะตก = ${s.landed ? s.x.toFixed(1) + ' m' : '...'}`, 485, 76, g.C.success, 15);
-      g.text('แกน x: v คงที่ · แกน y: มี g', 485, 102, g.C.muted, 12);
+      g.text('✋ ลากบนจอเพื่อเล็งยิงปืนใหญ่!', 485, 102, g.C.accent, 12);
     },
+    drag(mx, my, s, p) {
+      const dx = Math.max(10, mx - 40), dy = Math.max(10, 370 - my);
+      p.th = Math.max(10, Math.min(80, Math.round(Math.atan2(dy, dx) * 180 / Math.PI)));
+      p.u = Math.max(5, Math.min(30, Math.round(Math.hypot(dx, dy) / 10)));
+      return ['th', 'u'];
+    },
+    captureGhost: s => ({ vx: s.vx, vy0: s.vy0, T: s.T }),
     readout: s => [['เวลา t', s.t.toFixed(2) + ' s'], ['ระยะแนวราบ x', s.x.toFixed(1) + ' m'], ['ความสูง y', s.y.toFixed(1) + ' m']],
     challenges: [
       { t: 'ยิงให้ตกโดนเป้าที่ 40 m (คลาดได้ ±1 m)', c: s => s.landed && Math.abs(s.x - 40) <= 1 },

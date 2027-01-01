@@ -65,7 +65,12 @@
       g.text(`แรงไฟฟ้า F = ${s.F_mN.toFixed(2)} mN`, 35, 50, g.C.coin, 16);
       const stateTxt = s.zero ? 'ไม่มีแรงกระทำ (ประจุเป็น 0)' : (s.attract ? 'ประจุต่างชนิด → แรงดูดเข้าหากัน' : 'ประจุชนิดเดียวกัน → แรงผลักออกจากกัน');
       g.text(stateTxt, 35, 76, g.C.fg, 13);
-      g.text('F = k·|q₁q₂| / r²  (แปรผกผันกับ r²)', 35, 100, g.C.muted, 12);
+      g.text('✋ ลากประจุเข้า–ออกซ้าย/ขวา เพื่อเปลี่ยน r ได้!', 35, 100, g.C.accent, 12);
+    },
+    drag(mx, my, s, p) {
+      const half = Math.abs(mx - 360);
+      p.r = Math.max(1, Math.min(6, Math.round(((half * 2) / 74) * 2) / 2));
+      return ['r'];
     },
     readout: s => [
       ['ขนาดแรงไฟฟ้า F', s.F_mN.toFixed(2) + ' mN'],
